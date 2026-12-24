@@ -32,13 +32,22 @@ window.__ModuleLoader__.load({
     const DICT = {
       zh: {
         menu: '删除会话',
-        menuBusy: '会话运行中，无法删除',
+        menuBusy: '会话运行中：确认框里可以先停止再删除',
         confirmTitle: '删除此会话？',
         confirmDesc: '将永久删除「{title}」的对话记录与本地数据，删除后无法恢复。',
-        confirmNote: '运行中的会话无法删除，对应菜单项会置灰。\n删除当前正在查看的会话后，会自动切到同工作区的新会话。\n若暂时无法彻底移除，会先隐藏并立即告知你。',
+        confirmNote: '子代理会话和旁支对话会一并删除；分叉出去的会话和附件不会删除。\n删除当前正在查看的会话后，会自动切到同工作区的新会话。\n若暂时无法彻底移除，会先隐藏并立即告知你。',
         confirmSubtree: '连同它的 {n} 个子代理会话一起删除。',
         confirmSides: '连同它的 {n} 个旁支对话（只能从这个会话打开，侧栏里看不到）一起删除。',
         confirmForks: '由此分叉的 {n} 个会话不会被删除。',
+        confirmActive: '会话还有进行中的工作：{kinds}。可以先停止再删除。',
+        stopAndDelete: '停止并删除',
+        stopConfirm: '确定要停止并删除吗？会取消运行中的回合、子代理和后台任务，并删除它的提醒。',
+        stopTimeout: '已请求停止，但工作没能及时结束，本次没有删除，请稍后再试。',
+        kindTurn: '运行中的回合',
+        kindSubagent: '子代理',
+        kindJob: '后台任务',
+        kindSchedule: '提醒',
+        kindUnknown: '无法确认的活动',
         confirmBusy: '会话仍有进行中的工作，无法删除。',
         confirmAction: '永久删除',
         cancel: '取消',
@@ -56,7 +65,10 @@ window.__ModuleLoader__.load({
         cleanupCount: '{n} 个会话',
         cleanupCountTotal: '共 {n} 个会话',
         cleanupBusyTag: '{n} 个运行中',
-        cleanupBusyHint: '包含 {n} 个运行中的会话，等它们结束后再清理',
+        cleanupBusyHint: '包含 {n} 个运行中的会话，可在确认框中停止后再清理',
+        cleanupBusyStop: '有 {n} 个会话仍有进行中的工作（{kinds}），整批没有删除。可以停止它们再删。',
+        stopAndRemove: '停止并移除分组',
+        cleanupBatchStopRemove: '停止并移除所选分组',
         cleanupAction: '清空',
         cleanupActionAria: '清空「{title}」的会话',
         cleanupSelectAll: '全选',
@@ -108,13 +120,22 @@ window.__ModuleLoader__.load({
       },
       en: {
         menu: 'Delete session',
-        menuBusy: 'Session is running; deletion unavailable',
+        menuBusy: 'Session is running: the dialog can stop it first',
         confirmTitle: 'Delete this session?',
         confirmDesc: 'This permanently deletes “{title}” — its chat history and local data. It cannot be undone.',
-        confirmNote: 'A running session cannot be deleted; its menu row is disabled.\nDeleting the session you are viewing moves the view to a fresh session in the same workspace.\nIf a full delete is not possible, the session is hidden and you are told immediately.',
+        confirmNote: 'Subagent sessions and side conversations go with it; forked sessions and attachments are kept.\nDeleting the session you are viewing moves the view to a fresh session in the same workspace.\nIf a full delete is not possible, the session is hidden and you are told immediately.',
         confirmSubtree: 'Its {n} subagent session(s) are deleted with it.',
         confirmSides: 'Its {n} side conversation(s) (opened only from this session, never listed in the sidebar) are deleted with it.',
         confirmForks: '{n} session(s) forked from it will be kept.',
+        confirmActive: 'The session still has work in progress: {kinds}. You can stop it and delete.',
+        stopAndDelete: 'Stop and delete',
+        stopConfirm: 'Stop and delete? This cancels the running turn, subagents and background jobs, and removes its reminders.',
+        stopTimeout: 'Stop was requested but the work did not finish in time; nothing was deleted. Try again shortly.',
+        kindTurn: 'running turn',
+        kindSubagent: 'subagents',
+        kindJob: 'background jobs',
+        kindSchedule: 'reminders',
+        kindUnknown: 'unverifiable activity',
         confirmBusy: 'The session still has work in progress and cannot be deleted.',
         confirmAction: 'Delete permanently',
         cancel: 'Cancel',
@@ -132,7 +153,10 @@ window.__ModuleLoader__.load({
         cleanupCount: '{n} sessions',
         cleanupCountTotal: '{n} sessions in total',
         cleanupBusyTag: '{n} running',
-        cleanupBusyHint: '{n} running — clean this group once they finish',
+        cleanupBusyHint: '{n} running — confirm to stop them before cleaning',
+        cleanupBusyStop: '{n} session(s) still have work in progress ({kinds}); nothing was deleted. You can stop them and delete.',
+        stopAndRemove: 'Stop and remove group',
+        cleanupBatchStopRemove: 'Stop and remove selected groups',
         cleanupAction: 'Clean',
         cleanupActionAria: 'Clean sessions in “{title}”',
         cleanupSelectAll: 'Select all',
@@ -645,6 +669,7 @@ window.__ModuleLoader__.load({
 }
 .dsh-sd-menu-item { appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%; min-height: 34px; margin: 0; padding: 6px 8px; border: 0; border-radius: var(--dsw-radius-md); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; }
 .dsh-sd-menu-item[data-danger="true"] { color: var(--dsw-alias-state-error-primary); }
+.dsh-sd-menu-item[data-busy="true"] { opacity: .7; }
 .dsh-sd-menu-item:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--dsw-alias-interactive-bg-hover); }
 .dsh-sd-menu-item[data-danger="true"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--dsw-alias-interactive-bg-hover-danger); }
 .dsh-sd-menu-item:focus-visible:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); outline: none; }
@@ -805,6 +830,28 @@ window.__ModuleLoader__.load({
         onProgress?.(index + 1, sessionIds.length)
       }
       return { removed, hidden, failed }
+    }
+
+    /** A newly busy root or subtree member requires another confirmation. */
+    function batchStopIds(busy, confirmed) {
+      const shown = new Map(confirmed.map(({ sessionId, active }) => [sessionId, new Set(active.map((member) => member.sessionId))]))
+      const ids = new Set()
+      for (const { sessionId, active } of busy) {
+        const members = shown.get(sessionId)
+        if (!members || active.some((member) => !members.has(member.sessionId))) return null
+        ids.add(sessionId)
+      }
+      return ids
+    }
+
+    /** Activity kinds → readable words for confirmations and errors. */
+    function describeActivity(active, t) {
+      const kinds = new Set()
+      for (const member of Array.isArray(active) ? active : []) {
+        for (const entry of member?.activity ?? []) kinds.add(entry?.kind)
+      }
+      const word = { turn: 'kindTurn', subagent: 'kindSubagent', job: 'kindJob', schedule: 'kindSchedule' }
+      return [...kinds].map((kind) => t(word[kind] ?? 'kindUnknown')).join('、')
     }
 
     /** Skip a subagent/side child only when its parent is also in this batch. */
@@ -1240,10 +1287,9 @@ window.__ModuleLoader__.load({
         role: 'menuitem',
         className: 'dsh-sd-menu-item',
         'data-danger': 'true',
-        'aria-disabled': busy ? 'true' : undefined,
+        'data-busy': busy ? 'true' : undefined,
         title: busy ? t('menuBusy') : undefined,
         onClick: () => {
-          if (busy) return
           setMenuOpen(false)
           requestDelete(sessionId, displayTitle, {
             workspaceId,
@@ -1253,7 +1299,7 @@ window.__ModuleLoader__.load({
         },
       },
         h('span', { className: 'dsh-sd-menu-item-icon', 'aria-hidden': 'true' }, h(TrashIcon, { size: 16, strokeWidth: 1.7 })),
-        h('span', { className: 'dsh-sd-menu-item-label' }, busy ? t('menuBusy') : t('menu')),
+        h('span', { className: 'dsh-sd-menu-item-label' }, t('menu')),
       )
     }
 
@@ -1267,6 +1313,7 @@ window.__ModuleLoader__.load({
       const [deleting, setDeleting] = React.useState(false)
       const [error, setError] = React.useState(null)
       const [info, setInfo] = React.useState(null)
+      const [stopStage, setStopStage] = React.useState(false)
       const toast = useSharedToast()
       const dialogRef = React.useRef(null)
 
@@ -1281,6 +1328,7 @@ window.__ModuleLoader__.load({
         setError(null)
         setDeleting(false)
         setInfo(null)
+        setStopStage(false)
         const sessionId = request?.sessionId
         if (typeof sessionId !== 'string') return undefined
         let alive = true
@@ -1292,6 +1340,7 @@ window.__ModuleLoader__.load({
               subagents: Number(payload.subagents) || 0,
               sides: Number(payload.sides) || 0,
               forks: Number(payload.forks) || 0,
+              active: payload.busy && Array.isArray(payload.active) ? payload.active : [],
             })
           })
           .catch(() => {})
@@ -1305,8 +1354,16 @@ window.__ModuleLoader__.load({
         const workspaceId = request?.workspaceId
         try {
           const { status, ok, payload } = await postJson(fetch, '/delete', stopActivity ? { sessionId, stopActivity: true } : { sessionId })
-          if (status === 409 || payload?.code === 'active' || payload?.code === 'stop-timeout') {
-            setError(payload?.error ?? t('confirmBusy'))
+          if (status === 409) {
+            setInfo((current) => ({
+              subagents: 0,
+              sides: 0,
+              forks: 0,
+              ...(current ?? {}),
+              active: Array.isArray(payload?.active) ? payload.active : [],
+            }))
+            setStopStage(false)
+            if (payload?.code === 'stop-timeout') setError(t('stopTimeout'))
             return
           }
           if (!ok || !Array.isArray(payload?.deleted)) {
@@ -1344,6 +1401,11 @@ window.__ModuleLoader__.load({
       if (info?.sides > 0) scopeNotes.push(t('confirmSides', { n: info.sides }))
       if (info?.forks > 0) scopeNotes.push(t('confirmForks', { n: info.forks }))
       const noteLines = [...scopeNotes, ...t('confirmNote').split('\n')]
+      const active = info?.active ?? []
+      const busy = active.length > 0
+      const activeWarning = busy
+        ? (stopStage ? t('stopConfirm') : t('confirmActive', { kinds: describeActivity(active, t) }))
+        : null
 
       return h(React.Fragment, null,
         request !== null && h('div', {
@@ -1383,6 +1445,10 @@ window.__ModuleLoader__.load({
                   noteLines.map((line, index) => h('li', { key: index }, line)),
                 ),
               ),
+              activeWarning !== null && h('div', { className: 'dsh-sd-note-box', 'data-tone': 'warn' },
+                h('span', { className: 'dsh-sd-note-icon' }, h(AlertTriangleIcon, { size: 18 })),
+                h('span', null, activeWarning),
+              ),
               error !== null && h('div', { className: 'dsh-sd-alert', role: 'alert' },
                 h('span', { className: 'dsh-sd-alert-icon' }, h(AlertTriangleIcon, { size: 18 })),
                 h('span', null, t('failed', { message: error })),
@@ -1401,10 +1467,17 @@ window.__ModuleLoader__.load({
                   type: 'button',
                   className: 'dsh-sd-btn dsh-sd-btn-danger',
                   disabled: deleting,
-                  onClick: () => { void callDelete(request.sessionId) },
+                  onClick: () => {
+                    if (deleting) return
+                    if (!busy) void callDelete(request.sessionId, false)
+                    else if (!stopStage) {
+                      setError(null)
+                      setStopStage(true)
+                    } else void callDelete(request.sessionId, true)
+                  },
                 }, deleting
                   ? h(React.Fragment, null, h('span', { className: 'dsh-sd-spinner' }), t('deleting'))
-                  : t('confirmAction')),
+                  : busy ? t('stopAndDelete') : t('confirmAction')),
               ),
             ),
           ),
@@ -1563,6 +1636,7 @@ window.__ModuleLoader__.load({
       const [progress, setProgress] = React.useState(null)
       const [error, setError] = React.useState(null)
       const [working, setWorking] = React.useState(false)
+      const [busy, setBusy] = React.useState(null)
       const [selectedKeys, setSelectedKeys] = React.useState(() => new Set())
       const dialogRef = React.useRef(null)
       const runningRef = React.useRef(false)
@@ -1573,6 +1647,7 @@ window.__ModuleLoader__.load({
           setProgress(null)
           setError(null)
           setWorking(false)
+          setBusy(null)
           setSelectedKeys((previous) => (previous.size === 0 ? previous : new Set()))
           runningRef.current = false
         }
@@ -1583,6 +1658,7 @@ window.__ModuleLoader__.load({
         if (target !== null) {
           setTarget(null)
           setError(null)
+          setBusy(null)
           return
         }
         publishCleanup({ open: false })
@@ -1602,6 +1678,7 @@ window.__ModuleLoader__.load({
         runningRef.current = true
         setWorking(true)
         setError(null)
+        setBusy(null)
         try {
           const targets = target.batch === true ? target.targets : [target]
           const confirmedIds = [...new Set(targets.flatMap((item) => item.sessionIds ?? []))]
@@ -1615,8 +1692,14 @@ window.__ModuleLoader__.load({
             setError(t('cleanupPrecheckFailed', { message: precheck.message }))
             return
           }
-          if (precheck.kind === 'busy') {
-            setError(t('cleanupBusyBlocked', { n: precheck.busy.length }))
+          const busyNow = precheck.kind === 'busy' ? precheck.busy : []
+          const stopIds = batchStopIds(busyNow, busy ?? [])
+          if (stopIds === null) {
+            setBusy(busyNow)
+            setError(t('cleanupBusyStop', {
+              n: busyNow.length,
+              kinds: describeActivity(busyNow.flatMap((entry) => entry.active), t),
+            }))
             return
           }
           const items = readWorkspaceItems(ctx)
@@ -1626,7 +1709,7 @@ window.__ModuleLoader__.load({
           }
           const opened = mainSessionId(ctx)
           setProgress({ done: 0, total: ids.length })
-          const result = await deleteSerially(fetch, ids, (done, total) => setProgress({ done, total }))
+          const result = await deleteSerially(fetch, ids, (done, total) => setProgress({ done, total }), stopIds)
           refreshSessions(ctx)
           const problems = []
           if (result.failed.length > 0) problems.push(t('cleanupFailedItems', { items: describeFailures(result.failed) }))
@@ -1736,7 +1819,7 @@ window.__ModuleLoader__.load({
         }
         : null
       const allModels = ungroupedModel === null ? workspaceModels : [...workspaceModels, ungroupedModel]
-      const selectableModels = allModels.filter((model) => model.busy === 0 && model.count > 0)
+      const selectableModels = allModels.filter((model) => model.count > 0)
       const selectedModels = selectableModels.filter((model) => selectedKeys.has(model.key))
       const selectedModelKeys = new Set(selectedModels.map((model) => model.key))
       const selectedSessionCount = selectedModels.reduce((count, model) => count + model.count, 0)
@@ -1752,8 +1835,8 @@ window.__ModuleLoader__.load({
           h('span', null, error))
         : null
 
-      // Prune selections whose group disappeared, emptied, or gained running
-      // work while the panel was open; never let an invisible row stay selected.
+      // Prune selections whose group disappeared or emptied while the panel
+      // was open; never let an invisible row stay selected.
       React.useEffect(() => {
         setSelectedKeys((previous) => {
           if (previous.size === 0) return previous
@@ -1779,32 +1862,33 @@ window.__ModuleLoader__.load({
         })
       }
       const clearSelection = () => {
+        setError(null)
+        setBusy(null)
         setSelectedKeys((previous) => (previous.size === 0 ? previous : new Set()))
       }
       const toggleSelectAll = () => {
         if (selectableModels.length === 0) return
+        setError(null)
+        setBusy(null)
         setSelectedKeys(allSelected ? new Set() : new Set(selectableModels.map((model) => model.key)))
       }
       const openBatchConfirm = () => {
         if (selectedModels.length === 0) return
         setError(null)
+        setBusy(null)
         setTarget({ batch: true, targets: selectedModels.map((model) => ({ ...model })) })
       }
 
       /**
        * One group row in the reference-style list: selection checkbox, folder
        * glyph, name and path, compact count pill, and a dedicated icon-only
-       * destructive action. Busy groups stay visible and explain why their
-       * controls are disabled instead of disappearing from the list.
+       * destructive action. Busy groups stay selectable; their confirmation
+       * explains the activity and offers a second, explicit stop step.
        */
       const renderGroupRow = ({ key, title, meta, count, busy, archived, selected, onToggle, onSelect }) => {
-        const blocked = busy > 0 || working
-        const selectLabel = busy > 0
-          ? t('cleanupBusyHint', { n: busy })
-          : t('cleanupSelectAria', { title })
-        const actionLabel = busy > 0
-          ? t('cleanupBusyHint', { n: busy })
-          : t('cleanupActionAria', { title })
+        const blocked = working
+        const selectLabel = t('cleanupSelectAria', { title })
+        const actionLabel = t('cleanupActionAria', { title })
         return h('div', {
           key,
           className: 'dsh-sd-group',
@@ -1856,10 +1940,18 @@ window.__ModuleLoader__.load({
         busy: model.busy,
         archived: model.archived,
         selected: selectedModelKeys.has(model.key),
-        onToggle: () => toggleSelected(model.key),
-        onSelect: () => setTarget(model.ungrouped === true
-          ? { ungrouped: true, title: model.title, sessionIds: model.sessionIds }
-          : model.workspace),
+        onToggle: () => {
+          setError(null)
+          setBusy(null)
+          toggleSelected(model.key)
+        },
+        onSelect: () => {
+          setError(null)
+          setBusy(null)
+          setTarget(model.ungrouped === true
+            ? { ungrouped: true, title: model.title, sessionIds: model.sessionIds }
+            : model.workspace)
+        },
       }))
 
       const isBatch = target?.batch === true
@@ -2053,6 +2145,7 @@ window.__ModuleLoader__.load({
               if (working) return
               setTarget(null)
               setError(null)
+              setBusy(null)
             },
           }, t('cleanupBack')),
           h('div', { className: 'dsh-sd-footer-actions' },
@@ -2065,7 +2158,11 @@ window.__ModuleLoader__.load({
                 onClick: () => {
                   if (!working) void runCleanup(true)
                 },
-              }, isBatch ? t('cleanupBatchActionRemove') : t('cleanupActionRemove')),
+              }, working
+                ? t('deleting')
+                : busy !== null
+                  ? (isBatch ? t('cleanupBatchStopRemove') : t('stopAndRemove'))
+                  : (isBatch ? t('cleanupBatchActionRemove') : t('cleanupActionRemove'))),
             h('button', {
               type: 'button',
               className: 'dsh-sd-btn dsh-sd-btn-danger',
@@ -2075,7 +2172,9 @@ window.__ModuleLoader__.load({
               },
             }, working
               ? h(React.Fragment, null, h('span', { className: 'dsh-sd-spinner' }), t('deleting'))
-              : isBatch ? t('cleanupBatchConfirmAction') : t('cleanupConfirmAction')),
+              : busy !== null
+                ? t('stopAndDelete')
+                : isBatch ? t('cleanupBatchConfirmAction') : t('cleanupConfirmAction')),
           ),
         ),
       )
@@ -2099,6 +2198,8 @@ window.__ModuleLoader__.load({
         precheckBatch,
         deletionOutcome,
         deleteSerially,
+        batchStopIds,
+        describeActivity,
         selectTopLevel,
         stillInCleanupScope,
         shouldRemoveGroup,

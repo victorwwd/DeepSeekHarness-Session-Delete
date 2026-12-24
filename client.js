@@ -55,7 +55,16 @@ window.__ModuleLoader__.load({
         cleanupBusyHint: '包含 {n} 个运行中的会话，等它们结束后再清理',
         cleanupAction: '清空',
         cleanupActionAria: '清空「{title}」的会话',
+        cleanupSelectAll: '全选',
+        cleanupSelectAllHint: '全选可清理的分组',
+        cleanupSelectAllUnavailable: '当前没有可勾选的分组',
+        cleanupSelectAria: '选择「{title}」',
         cleanupSummary: '共有 {groups} 个分组，{sessions} 个会话',
+        cleanupSelectedSummary: '已选 {groups} 个分组，{sessions} 个会话',
+        cleanupSelectionAria: '已选分组的批量操作',
+        cleanupClearSelection: '取消选择',
+        cleanupBatchDelete: '批量删除…',
+        cleanupBatchDeleteAria: '批量删除已选的 {groups} 个分组中的 {sessions} 个会话',
         cleanupLearnMore: '了解更多',
         cleanupLearnMoreHref: 'https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/blob/main/README.zh.md',
         cleanupConfirmTitle: '清空「{title}」的全部会话？',
@@ -71,6 +80,14 @@ window.__ModuleLoader__.load({
         cleanupConfirmAction: '仅清空会话',
         cleanupActionRemove: '清空并移除分组',
         cleanupButtonHints: '「仅清空会话」：删除全部会话，保留分组\n「清空并移除分组」：会话和分组一起删除',
+        cleanupBatchConfirmTitle: '批量清理所选分组？',
+        cleanupBatchConfirmDesc: '将永久删除所选的 {groups} 个分组中的 {sessions} 个会话及其本地数据，删除后无法恢复。',
+        cleanupBatchConfirmAction: '仅清空所选会话',
+        cleanupBatchActionRemove: '清空并移除所选分组',
+        cleanupBatchButtonHints: '「仅清空所选会话」：只删除会话，保留所选分组\n「清空并移除所选分组」：会话和所选分组一起删除',
+        cleanupBatchRemoveDone: '已清空并移除 {groups} 个分组，共删除 {sessions} 个会话',
+        cleanupBatchRemovePartial: '已删除 {n} 个会话，仍有 {m} 个失败；所选分组没有移除。',
+        cleanupBatchRemoveFailed: '会话已清空，但有 {m} 个分组移除失败：{message}',
         cleanupRemoveDone: '已清空并移除「{title}」',
         cleanupRemoveUnavailable: '当前 DSH 版本不支持移除分组，会话已清空。',
         cleanupUngrouped: '未分组',
@@ -103,7 +120,16 @@ window.__ModuleLoader__.load({
         cleanupBusyHint: '{n} running — clean this group once they finish',
         cleanupAction: 'Clean',
         cleanupActionAria: 'Clean sessions in “{title}”',
+        cleanupSelectAll: 'Select all',
+        cleanupSelectAllHint: 'Select all groups that can be cleaned',
+        cleanupSelectAllUnavailable: 'No groups can be selected right now',
+        cleanupSelectAria: 'Select “{title}”',
         cleanupSummary: '{groups} groups, {sessions} sessions in total',
+        cleanupSelectedSummary: '{groups} selected · {sessions} sessions',
+        cleanupSelectionAria: 'Bulk actions for selected groups',
+        cleanupClearSelection: 'Clear selection',
+        cleanupBatchDelete: 'Delete selected…',
+        cleanupBatchDeleteAria: 'Delete sessions in the {groups} selected groups ({sessions} sessions)',
         cleanupLearnMore: 'Learn more',
         cleanupLearnMoreHref: 'https://github.com/Ansellwan/DeepSeekHarness-Session-Delete#readme',
         cleanupConfirmTitle: 'Delete every session in “{title}”?',
@@ -119,6 +145,14 @@ window.__ModuleLoader__.load({
         cleanupConfirmAction: 'Sessions only',
         cleanupActionRemove: 'Clean and remove group',
         cleanupButtonHints: '“Sessions only”: delete every session and keep the group.\n“Clean and remove group”: delete the sessions and the group together.',
+        cleanupBatchConfirmTitle: 'Clean the selected groups?',
+        cleanupBatchConfirmDesc: 'This permanently deletes the {sessions} session(s) across the {groups} selected group(s) and their local data. It cannot be undone.',
+        cleanupBatchConfirmAction: 'Selected sessions only',
+        cleanupBatchActionRemove: 'Clean and remove selected groups',
+        cleanupBatchButtonHints: '“Selected sessions only”: delete every session and keep the selected groups.\n“Clean and remove selected groups”: delete the sessions and the selected groups together.',
+        cleanupBatchRemoveDone: 'Cleaned and removed {groups} group(s); deleted {sessions} session(s)',
+        cleanupBatchRemovePartial: 'Deleted {n} session(s); {m} failed. No selected group was removed.',
+        cleanupBatchRemoveFailed: 'Sessions were cleaned, but {m} group(s) could not be removed: {message}',
         cleanupRemoveDone: 'Cleaned and removed “{title}”',
         cleanupRemoveUnavailable: 'This DSH build cannot unregister a workspace; the sessions were cleaned.',
         cleanupUngrouped: 'Ungrouped',
@@ -178,6 +212,7 @@ window.__ModuleLoader__.load({
 .dsh-sd-desc { margin: 10px 0 0; font-size: 14px; line-height: 22px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
 .dsh-sd-summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin-top: 16px;
@@ -190,6 +225,38 @@ window.__ModuleLoader__.load({
 }
 .dsh-sd-summary-icon { display: inline-flex; flex: none; align-items: center; color: var(--dsw-alias-state-business-primary); }
 .dsh-sd-summary strong { color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 82%, var(--dsw-alias-label-primary)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dsh-sd-summary-text { flex: 1; min-width: 0; }
+.dsh-sd-select-all { margin-left: auto; }
+.dsh-sd-row-check { margin-left: -1px; }
+.dsh-sd-checkbox { position: relative; display: inline-flex; flex: none; align-items: center; gap: 7px; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; cursor: pointer; }
+.dsh-sd-checkbox.is-disabled { color: var(--dsw-alias-label-tertiary); cursor: not-allowed; }
+.dsh-sd-checkbox-input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.dsh-sd-checkbox-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--dsw-alias-border-l4);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary-foreground);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+@media (hover: hover) {
+  .dsh-sd-checkbox:hover:not(.is-disabled) .dsh-sd-checkbox-box { border-color: var(--dsw-alias-state-business-primary); }
+}
+.dsh-sd-checkbox-input:checked + .dsh-sd-checkbox-box,
+.dsh-sd-checkbox-input:indeterminate + .dsh-sd-checkbox-box {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-state-business-primary);
+}
+.dsh-sd-checkbox-input:focus-visible + .dsh-sd-checkbox-box { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+.dsh-sd-checkbox.is-disabled .dsh-sd-checkbox-box { opacity: .45; background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-layer-2)); }
+.dsh-sd-checkbox-label { white-space: nowrap; cursor: inherit; }
+.dsh-sd-checkbox-dash { width: 8px; height: 2px; border-radius: 2px; background: currentColor; }
 .dsh-sd-groups {
   display: flex;
   flex: 1;
@@ -218,6 +285,16 @@ window.__ModuleLoader__.load({
     border-color: var(--dsw-alias-border-l3);
     background: var(--dsw-alias-card-fill-hover);
     box-shadow: var(--dsw-shadow-lv1);
+  }
+}
+.dsh-sd-group[data-selected="true"] {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 42%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 4%, var(--dsw-alias-bg-layer-2));
+}
+@media (hover: hover) {
+  .dsh-sd-group[data-selected="true"]:hover {
+    border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 50%, var(--dsw-alias-border-l2));
+    background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, var(--dsw-alias-bg-layer-2));
   }
 }
 .dsh-sd-group-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; color: var(--dsw-alias-label-secondary); }
@@ -350,6 +427,23 @@ window.__ModuleLoader__.load({
   padding: 14px 32px 16px;
   border-top: 1px solid var(--dsw-alias-border-l2);
 }
+.dsh-sd-bulkbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  margin: 0 32px 12px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 22%, var(--dsw-alias-border-l2));
+  border-radius: var(--dsw-radius-md);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, var(--dsw-alias-bg-layer-2));
+}
+.dsh-sd-bulk-summary { flex: 1; min-width: 150px; color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 500; line-height: 20px; font-variant-numeric: tabular-nums; }
+.dsh-sd-bulk-summary strong { color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 82%, var(--dsw-alias-label-primary)); font-weight: 600; }
+.dsh-sd-bulkbar .dsh-sd-btn { height: 34px; min-width: auto; padding: 0 12px; font-size: 13px; }
+.dsh-sd-bulkbar .dsh-sd-btn-quiet { padding: 0 8px; }
 .dsh-sd-learn {
   display: inline-flex;
   align-items: center;
@@ -405,6 +499,9 @@ window.__ModuleLoader__.load({
 .dsh-sd-target-main { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .dsh-sd-target-title { overflow: hidden; color: var(--dsw-alias-label-primary); font-size: 15px; font-weight: 600; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
 .dsh-sd-target-meta { overflow: hidden; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-sd-batch-list { display: flex; flex-direction: column; gap: 6px; max-height: 190px; padding-right: 2px; overflow-y: auto; overscroll-behavior: contain; }
+.dsh-sd-batch-list .dsh-sd-target { flex: none; gap: 10px; padding: 9px 12px; }
+.dsh-sd-batch-list .dsh-sd-count-pill { padding: 4px 10px; font-size: 12px; }
 .dsh-sd-note-box {
   display: flex;
   align-items: flex-start;
@@ -541,6 +638,9 @@ window.__ModuleLoader__.load({
   .dsh-sd-panel { width: 100%; max-height: calc(100dvh - 32px); }
   .dsh-sd-panel-head { padding: 22px 20px 14px; }
   .dsh-sd-groups { padding: 0 20px 8px; }
+  .dsh-sd-bulkbar { margin: 0 20px 12px; padding: 10px 12px; }
+  .dsh-sd-bulk-summary { flex-basis: 100%; }
+  .dsh-sd-bulkbar .dsh-sd-btn { flex: 1; }
   .dsh-sd-panel-footer { padding: 14px 20px 16px; }
   .dsh-sd-title { font-size: 21px; line-height: 30px; }
   .dsh-sd-group { gap: 10px; padding: 10px 10px 10px 13px; }
@@ -556,7 +656,7 @@ window.__ModuleLoader__.load({
 }
 @media (prefers-reduced-motion: reduce) {
   .dsh-sd-overlay, .dsh-sd-dialog, .dsh-sd-toast { animation: none; }
-  .dsh-sd-group, .dsh-sd-icon-btn, .dsh-sd-btn, .dsh-sd-foot, .dsh-sd-progress-fill { transition: none; }
+  .dsh-sd-group, .dsh-sd-icon-btn, .dsh-sd-btn, .dsh-sd-foot, .dsh-sd-progress-fill, .dsh-sd-checkbox-box { transition: none; }
   .dsh-sd-spinner { animation: none; }
 }
 `
@@ -746,6 +846,59 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function CheckIcon({ size = 14, strokeWidth = 2.5 }) {
+      return h(SvgBase, { size, strokeWidth },
+        h('path', { d: 'm5 12.4 4.2 4.2L19 6.8' }),
+      )
+    }
+
+    /**
+     * Highlight plain integers in a localized count sentence without
+     * introducing markup into locale strings.
+     * @param {string} text - sentence with updateable counts.
+     */
+    function renderHighlightedCounts(text) {
+      return text
+        .split(/(\d[\d,]*)/g)
+        .filter((part) => part !== '')
+        .map((part, index) => (/^\d/.test(part) ? h('strong', { key: index }, part) : part))
+    }
+
+    /**
+     * Theme-aware selection checkbox: a transparent native input supplies
+     * keyboard behavior and screen-reader state, while the visible box mirrors
+     * checked and indeterminate states. `children` becomes its clickable label.
+     * @param {{ checked?: boolean, indeterminate?: boolean, disabled?: boolean, ariaLabel: string, title?: string, className?: string, children?: any, onChange: (checked: boolean) => void }} props
+     */
+    function SelectionCheckbox({ checked = false, indeterminate = false, disabled = false, ariaLabel, title, className = '', children, onChange }) {
+      const inputRef = React.useRef(null)
+      React.useEffect(() => {
+        if (inputRef.current !== null) inputRef.current.indeterminate = indeterminate
+      }, [indeterminate])
+      return h('label', {
+        className: `dsh-sd-checkbox${disabled ? ' is-disabled' : ''}${className !== '' ? ` ${className}` : ''}`,
+        title,
+      },
+        h('input', {
+          ref: inputRef,
+          type: 'checkbox',
+          className: 'dsh-sd-checkbox-input',
+          checked,
+          disabled,
+          'aria-label': ariaLabel,
+          onChange: (event) => onChange(event.currentTarget.checked),
+        }),
+        h('span', { className: 'dsh-sd-checkbox-box', 'aria-hidden': 'true' },
+          indeterminate
+            ? h('span', { className: 'dsh-sd-checkbox-dash' })
+            : checked ? h(CheckIcon, { size: 14, strokeWidth: 2.6 }) : null,
+        ),
+        children !== undefined && children !== null
+          ? h('span', { className: 'dsh-sd-checkbox-label' }, children)
+          : null,
+      )
+    }
+
     /**
      * Render the result toast in the host's always-dark toast colors. Keeping
      * the icon and copy in one flex row lets long, honest partial-delete
@@ -801,7 +954,7 @@ window.__ModuleLoader__.load({
           }
           const dialog = dialogRef.current
           if (event.key !== 'Tab' || dialog === null) return
-          const focusable = Array.from(dialog.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+          const focusable = Array.from(dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
             .filter((node) => node instanceof HTMLElement && node.getClientRects().length > 0)
           if (focusable.length === 0) {
             event.preventDefault()
@@ -1204,6 +1357,7 @@ window.__ModuleLoader__.load({
       const [progress, setProgress] = React.useState(null)
       const [error, setError] = React.useState(null)
       const [working, setWorking] = React.useState(false)
+      const [selectedKeys, setSelectedKeys] = React.useState(() => new Set())
       const dialogRef = React.useRef(null)
       const runningRef = React.useRef(false)
 
@@ -1213,6 +1367,7 @@ window.__ModuleLoader__.load({
           setProgress(null)
           setError(null)
           setWorking(false)
+          setSelectedKeys((previous) => (previous.size === 0 ? previous : new Set()))
           runningRef.current = false
         }
       }, [bridge.open])
@@ -1226,7 +1381,7 @@ window.__ModuleLoader__.load({
         }
         publishCleanup({ open: false })
       }
-      useModalBehavior(dialogRef, bridge.open, !working, dismiss, target === null ? 'list' : 'confirm')
+      useModalBehavior(dialogRef, bridge.open, !working, dismiss, target === null ? 'list' : target.batch === true ? 'batch' : 'confirm')
 
       /** @param {string} sessionId - id to classify. @returns {boolean} busy. */
       const isBusy = (sessionId) => {
@@ -1251,10 +1406,13 @@ window.__ModuleLoader__.load({
        * Land in the first remaining workspace after its group got deleted.
        * `openWorkspace` reuses/creates a blank session there and switches the
        * main view, which is what "进入第一个还活着的分组" means.
-       * @param {string} removedWorkspaceId - the group that just vanished.
+       * @param {string | Set<string> | undefined} removedWorkspaceIds - removed group id(s).
        */
-      const openFirstAliveWorkspace = (removedWorkspaceId) => {
-        const alive = (bridge.workspaces ?? []).filter((workspace) => workspace.workspaceId !== removedWorkspaceId)
+      const openFirstAliveWorkspace = (removedWorkspaceIds) => {
+        const excluded = removedWorkspaceIds instanceof Set
+          ? removedWorkspaceIds
+          : new Set(removedWorkspaceIds ? [removedWorkspaceIds] : [])
+        const alive = (bridge.workspaces ?? []).filter((workspace) => !excluded.has(workspace.workspaceId))
         const first = alive[0]
         if (first === undefined) return
         try {
@@ -1273,6 +1431,19 @@ window.__ModuleLoader__.load({
         } catch {
           // Navigation is best effort.
         }
+      }
+
+      /**
+       * After a selected batch removed the open conversation, prefer a fresh
+       * session in the first selected workspace that still exists; otherwise
+       * fall back to the first remaining workspace outside the removed set.
+       * @param {Array<{ungrouped?: boolean, workspaceId?: string}>} targets - selected models.
+       * @param {Set<string>} removedWorkspaceIds - groups unregistered in this batch.
+       */
+      const recoverAfterBatch = (targets, removedWorkspaceIds) => {
+        const next = targets.find((target) => target.ungrouped !== true && typeof target.workspaceId === 'string' && !removedWorkspaceIds.has(target.workspaceId))
+        if (next !== undefined) startFreshInWorkspace(next.workspaceId)
+        else openFirstAliveWorkspace(removedWorkspaceIds)
       }
 
       /**
@@ -1301,12 +1472,13 @@ window.__ModuleLoader__.load({
         })
         try {
           const query = sessionIds.map((sessionId) => encodeURIComponent(sessionId)).join(',')
-          const precheck = await fetch(`/_dsh-session-clean/precheck?sessionIds=${query}`, {
+          const precheckResponse = await fetch(`/_dsh-session-clean/precheck?sessionIds=${query}`, {
             credentials: 'same-origin',
-          }).then((response) => response.json()).catch(() => ({}))
+          })
+          const precheck = await precheckResponse.json().catch(() => ({}))
           if (precheck?.ok !== true) {
-            const busy = Array.isArray(precheck?.busy) ? precheck.busy.length : sessionIds.length
-            setError(t('cleanupBusyBlocked', { n: busy }))
+            if (Array.isArray(precheck?.busy)) setError(t('cleanupBusyBlocked', { n: precheck.busy.length }))
+            else setError(typeof precheck?.error === 'string' && precheck.error !== '' ? precheck.error : t('cleanupBusyBlocked', { n: sessionIds.length }))
             return null
           }
           let ok = 0
@@ -1419,31 +1591,175 @@ window.__ModuleLoader__.load({
         if (result.openDeleted || removed) openFirstAliveWorkspace(workspace.workspaceId)
       }
 
+      /**
+       * Batch action: delete every session in the selected groups, keeping the
+       * groups themselves. The groups' different kinds (workspaces plus the
+       * ungrouped bucket) do not matter for a sessions-only cleanup.
+       * @param {{targets: Array<{sessionIds: string[]}>}} batchTarget - selected models.
+       */
+      const cleanSelected = async (batchTarget) => {
+        const targets = batchTarget?.targets ?? []
+        const result = await deleteBatch(targets.flatMap((target) => target.sessionIds ?? []))
+        if (result === null) return
+        setTarget(null)
+        if (result.failed > 0) {
+          setError(t('cleanupPartialNote', { n: result.ok, m: result.failed }))
+          if (result.openDeleted) recoverAfterBatch(targets, new Set())
+          return
+        }
+        publishCleanup({ open: false })
+        if (result.openDeleted) recoverAfterBatch(targets, new Set())
+      }
+
+      /**
+       * Batch action: delete every session in the selected groups, then
+       * unregister each selected workspace. The ungrouped bucket has no
+       * workspace record; once its sessions are gone it disappears with them.
+       * Nothing is unregistered unless every session was deleted. A group
+       * removal failure is reported separately and never disguised as success.
+       * @param {{targets: Array<{ungrouped?: boolean, workspaceId?: string, sessionIds: string[]}>}} batchTarget - selected models.
+       */
+      const cleanSelectedAndRemove = async (batchTarget) => {
+        const targets = batchTarget?.targets ?? []
+        const result = await deleteBatch(targets.flatMap((target) => target.sessionIds ?? []))
+        if (result === null) return
+        if (result.failed > 0) {
+          setTarget(null)
+          setError(t('cleanupBatchRemovePartial', { n: result.ok, m: result.failed }))
+          if (result.openDeleted) recoverAfterBatch(targets, new Set())
+          return
+        }
+        const workspaces = ctx?.get?.('workspaces')
+        const removedIds = new Set()
+        let removedCount = 0
+        let removeFailed = 0
+        let lastError = null
+        for (const target of targets) {
+          if (target.ungrouped === true) continue
+          try {
+            if (typeof workspaces?.delete !== 'function') throw new Error(t('cleanupRemoveUnavailable'))
+            await workspaces.delete(target.workspaceId)
+            removedIds.add(target.workspaceId)
+            removedCount += 1
+          } catch (reason) {
+            removeFailed += 1
+            lastError = reason instanceof Error ? reason.message : String(reason)
+          }
+        }
+        setTarget(null)
+        if (removeFailed === 0) {
+          publishCleanup({ open: false })
+          showToast({
+            message: t('cleanupBatchRemoveDone', { groups: removedCount, sessions: result.ok }),
+            ok: true,
+          })
+        } else {
+          setError(t('cleanupBatchRemoveFailed', { m: removeFailed, message: lastError ?? '' }))
+        }
+        if (result.openDeleted || removedCount > 0) recoverAfterBatch(targets, removedIds)
+      }
+
       const groups = (bridge.workspaces ?? []).filter((workspace) => (workspace?.sessionIds?.length ?? 0) > 0)
       const ungroupedIds = (bridge.ungroupedSessionIds ?? []).filter((sessionId) => typeof sessionId === 'string')
       const showUngrouped = ungroupedIds.length > 0
-      const totalSessions = groups.reduce((count, workspace) => count + (workspace?.sessionIds?.length ?? 0), 0) + ungroupedIds.length
-      const groupCount = groups.length + (showUngrouped ? 1 : 0)
-      const summaryParts = t('cleanupSummary', { groups: groupCount, sessions: totalSessions })
-        .split(/(\d[\d,]*)/g)
-        .filter((part) => part !== '')
-        .map((part, index) => (/^\d/.test(part) ? h('strong', { key: index }, part) : part))
+      const workspaceModels = groups.map((workspace) => {
+        const sessionIds = [...(workspace.sessionIds ?? [])]
+        return {
+          key: `workspace:${workspace.workspaceId}`,
+          ungrouped: false,
+          workspaceId: workspace.workspaceId,
+          workspace,
+          title: workspace.title || workspace.path || workspace.workspaceId,
+          meta: workspace.path ?? '',
+          count: sessionIds.length,
+          busy: sessionIds.filter(isBusy).length,
+          archived: workspace.archived ?? 0,
+          sessionIds,
+        }
+      })
+      // "Ungrouped" is a sidebar bucket, not a workspace: sessions spilled
+      // from a deleted group (or created outside any workspace) live here,
+      // and nothing else can clear them. It participates in batch selection
+      // for sessions-only cleanup; the remove action simply skips unregistering.
+      const ungroupedModel = showUngrouped
+        ? {
+          key: '__ungrouped__',
+          ungrouped: true,
+          title: t('cleanupUngrouped'),
+          meta: t('cleanupUngroupedHint'),
+          count: ungroupedIds.length,
+          busy: ungroupedIds.filter(isBusy).length,
+          archived: bridge.ungroupedArchived ?? 0,
+          sessionIds: ungroupedIds,
+        }
+        : null
+      const allModels = ungroupedModel === null ? workspaceModels : [...workspaceModels, ungroupedModel]
+      const selectableModels = allModels.filter((model) => model.busy === 0 && model.count > 0)
+      const selectedModels = selectableModels.filter((model) => selectedKeys.has(model.key))
+      const selectedModelKeys = new Set(selectedModels.map((model) => model.key))
+      const selectedSessionCount = selectedModels.reduce((count, model) => count + model.count, 0)
+      const allSelected = selectableModels.length > 0 && selectedModels.length === selectableModels.length
+      const someSelected = selectedModels.length > 0 && !allSelected
+      const totalSessions = allModels.reduce((count, model) => count + model.count, 0)
+      const groupCount = allModels.length
+      const summaryParts = renderHighlightedCounts(t('cleanupSummary', { groups: groupCount, sessions: totalSessions }))
+      const selectedSummaryParts = renderHighlightedCounts(t('cleanupSelectedSummary', { groups: selectedModels.length, sessions: selectedSessionCount }))
       const errorNode = error !== null
         ? h('div', { className: 'dsh-sd-alert', role: 'alert' },
           h('span', { className: 'dsh-sd-alert-icon' }, h(AlertTriangleIcon, { size: 18 })),
           h('span', null, error))
         : null
 
+      // Prune selections whose group disappeared, emptied, or gained running
+      // work while the panel was open; never let an invisible row stay selected.
+      React.useEffect(() => {
+        setSelectedKeys((previous) => {
+          if (previous.size === 0) return previous
+          const allowed = new Set(selectableModels.map((model) => model.key))
+          let changed = false
+          const next = new Set()
+          for (const key of previous) {
+            if (allowed.has(key)) next.add(key)
+            else changed = true
+          }
+          return changed ? next : previous
+        })
+      }, [bridge.workspaces, bridge.statuses, bridge.ungroupedSessionIds, bridge.ungroupedArchived])
+
       if (!bridge.open) return null
 
+      const toggleSelected = (key) => {
+        setSelectedKeys((previous) => {
+          const next = new Set(previous)
+          if (next.has(key)) next.delete(key)
+          else next.add(key)
+          return next
+        })
+      }
+      const clearSelection = () => {
+        setSelectedKeys((previous) => (previous.size === 0 ? previous : new Set()))
+      }
+      const toggleSelectAll = () => {
+        if (selectableModels.length === 0) return
+        setSelectedKeys(allSelected ? new Set() : new Set(selectableModels.map((model) => model.key)))
+      }
+      const openBatchConfirm = () => {
+        if (selectedModels.length === 0) return
+        setError(null)
+        setTarget({ batch: true, targets: selectedModels.map((model) => ({ ...model })) })
+      }
+
       /**
-       * One group row in the reference-style list: folder glyph, name and
-       * path, compact count pill, and a dedicated icon-only destructive
-       * action. Busy groups stay visible and explain why their control is
-       * disabled instead of disappearing from the list.
+       * One group row in the reference-style list: selection checkbox, folder
+       * glyph, name and path, compact count pill, and a dedicated icon-only
+       * destructive action. Busy groups stay visible and explain why their
+       * controls are disabled instead of disappearing from the list.
        */
-      const renderGroupRow = ({ key, title, meta, count, busy, archived, onSelect }) => {
+      const renderGroupRow = ({ key, title, meta, count, busy, archived, selected, onToggle, onSelect }) => {
         const blocked = busy > 0 || working
+        const selectLabel = busy > 0
+          ? t('cleanupBusyHint', { n: busy })
+          : t('cleanupSelectAria', { title })
         const actionLabel = busy > 0
           ? t('cleanupBusyHint', { n: busy })
           : t('cleanupActionAria', { title })
@@ -1451,7 +1767,16 @@ window.__ModuleLoader__.load({
           key,
           className: 'dsh-sd-group',
           'data-busy': busy > 0 ? 'true' : undefined,
+          'data-selected': selected ? 'true' : undefined,
         },
+          h(SelectionCheckbox, {
+            className: 'dsh-sd-row-check',
+            checked: selected,
+            disabled: blocked,
+            ariaLabel: selectLabel,
+            title: selectLabel,
+            onChange: () => { if (!blocked) onToggle() },
+          }),
           h('span', { className: 'dsh-sd-group-icon' }, h(FolderIcon, { size: 22 })),
           h('div', { className: 'dsh-sd-group-main' },
             h('div', { className: 'dsh-sd-group-title-row' },
@@ -1481,35 +1806,42 @@ window.__ModuleLoader__.load({
         )
       }
 
-      const groupRows = groups.map((workspace) => renderGroupRow({
-        key: workspace.workspaceId,
-        title: workspace.title || workspace.path || workspace.workspaceId,
-        meta: workspace.path ?? '',
-        count: workspace?.sessionIds?.length ?? 0,
-        busy: (workspace?.sessionIds ?? []).filter(isBusy).length,
-        archived: workspace.archived ?? 0,
-        onSelect: () => setTarget(workspace),
+      const groupRows = allModels.map((model) => renderGroupRow({
+        key: model.key,
+        title: model.title,
+        meta: model.meta,
+        count: model.count,
+        busy: model.busy,
+        archived: model.archived,
+        selected: selectedModelKeys.has(model.key),
+        onToggle: () => toggleSelected(model.key),
+        onSelect: () => setTarget(model.ungrouped === true
+          ? { ungrouped: true, title: model.title, sessionIds: model.sessionIds }
+          : model.workspace),
       }))
-      if (showUngrouped) {
-        // "Ungrouped" is a sidebar bucket, not a workspace: sessions spilled
-        // from a deleted group (or created outside any workspace) live here,
-        // and nothing else can clear them.
-        const ungroupedBusy = ungroupedIds.filter(isBusy).length
-        groupRows.push(renderGroupRow({
-          key: 'dsh-sd-ungrouped',
-          title: t('cleanupUngrouped'),
-          meta: t('cleanupUngroupedHint'),
-          count: ungroupedIds.length,
-          busy: ungroupedBusy,
-          archived: bridge.ungroupedArchived ?? 0,
-          onSelect: () => setTarget({ ungrouped: true, title: t('cleanupUngrouped'), sessionIds: ungroupedIds }),
-        }))
-      }
 
-      const targetName = target === null ? '' : (target.title || target.path || target.workspaceId || '')
-      const targetMeta = target?.ungrouped === true ? t('cleanupUngroupedHint') : (target?.path ?? '')
-      const confirmArchived = target?.ungrouped === true ? (bridge.ungroupedArchived ?? 0) : (target?.archived ?? 0)
-      const confirmGuideLines = target !== null && target.ungrouped !== true ? t('cleanupButtonHints').split('\n') : []
+      const isBatch = target?.batch === true
+      const batchTargets = isBatch ? (target.targets ?? []) : []
+      const confirmSessionCount = isBatch
+        ? batchTargets.reduce((count, item) => count + (item.sessionIds?.length ?? 0), 0)
+        : (target?.sessionIds?.length ?? 0)
+      const targetName = target === null || isBatch ? '' : (target.title || target.path || target.workspaceId || '')
+      const targetMeta = isBatch ? '' : target?.ungrouped === true ? t('cleanupUngroupedHint') : (target?.path ?? '')
+      const confirmArchived = isBatch
+        ? batchTargets.reduce((count, item) => count + (item.archived ?? 0), 0)
+        : target?.ungrouped === true ? (bridge.ungroupedArchived ?? 0) : (target?.archived ?? 0)
+      const confirmHasRemovableGroup = isBatch
+        ? batchTargets.some((item) => item.ungrouped !== true)
+        : target !== null && target.ungrouped !== true
+      const confirmGuideLines = isBatch
+        ? (confirmHasRemovableGroup ? t('cleanupBatchButtonHints').split('\n') : [])
+        : (target !== null && target.ungrouped !== true ? t('cleanupButtonHints').split('\n') : [])
+      const confirmTitle = isBatch
+        ? t('cleanupBatchConfirmTitle')
+        : t('cleanupConfirmTitle', { title: targetName })
+      const confirmDesc = isBatch
+        ? t('cleanupBatchConfirmDesc', { groups: batchTargets.length, sessions: confirmSessionCount })
+        : t('cleanupConfirmDesc', { n: confirmSessionCount })
       const confirmProgress = progress !== null && progress.total > 0
         ? Math.min(100, Math.max(0, Math.round((progress.done / progress.total) * 100)))
         : 0
@@ -1532,7 +1864,16 @@ window.__ModuleLoader__.load({
           h('p', { id: 'dsh-sd-cleanup-desc', className: 'dsh-sd-desc' }, t('cleanupDesc')),
           h('div', { className: 'dsh-sd-summary' },
             h('span', { className: 'dsh-sd-summary-icon' }, h(InfoIcon, { size: 19 })),
-            h('span', null, summaryParts),
+            h('span', { className: 'dsh-sd-summary-text' }, summaryParts),
+            h(SelectionCheckbox, {
+              className: 'dsh-sd-select-all',
+              checked: allSelected,
+              indeterminate: someSelected,
+              disabled: selectableModels.length === 0,
+              ariaLabel: selectableModels.length === 0 ? t('cleanupSelectAllUnavailable') : t('cleanupSelectAllHint'),
+              title: selectableModels.length === 0 ? t('cleanupSelectAllUnavailable') : t('cleanupSelectAllHint'),
+              onChange: () => toggleSelectAll(),
+            }, t('cleanupSelectAll')),
           ),
           errorNode,
         ),
@@ -1545,6 +1886,27 @@ window.__ModuleLoader__.load({
             )
             : groupRows,
         ),
+        selectedModels.length > 0
+          ? h('div', { className: 'dsh-sd-bulkbar', role: 'region', 'aria-label': t('cleanupSelectionAria') },
+            h('div', { className: 'dsh-sd-bulk-summary' }, selectedSummaryParts),
+            h('button', {
+              type: 'button',
+              className: 'dsh-sd-btn dsh-sd-btn-quiet',
+              disabled: working,
+              onClick: clearSelection,
+            }, t('cleanupClearSelection')),
+            h('button', {
+              type: 'button',
+              className: 'dsh-sd-btn dsh-sd-btn-danger',
+              disabled: working,
+              title: t('cleanupBatchDeleteAria', { groups: selectedModels.length, sessions: selectedSessionCount }),
+              onClick: openBatchConfirm,
+            },
+              h(TrashIcon, { size: 16, strokeWidth: 1.8 }),
+              t('cleanupBatchDelete'),
+            ),
+          )
+          : null,
         h('div', { className: 'dsh-sd-panel-footer' },
           h('a', {
             className: 'dsh-sd-learn',
@@ -1581,26 +1943,37 @@ window.__ModuleLoader__.load({
             h('span', { className: 'dsh-sd-danger-tile' }, h(TrashIcon, { size: 22, strokeWidth: 1.75 })),
             h('div', { className: 'dsh-sd-confirm-heading' },
               h('h2', { id: 'dsh-sd-cleanup-title', className: 'dsh-sd-confirm-title' },
-                t('cleanupConfirmTitle', { title: targetName })),
+                confirmTitle),
               h('p', { id: 'dsh-sd-cleanup-desc', className: 'dsh-sd-confirm-desc' },
-                t('cleanupConfirmDesc', { n: target?.sessionIds?.length ?? 0 })),
+                confirmDesc),
             ),
           ),
-          h('div', { className: 'dsh-sd-target' },
-            h('span', { className: 'dsh-sd-target-icon' }, h(FolderIcon, { size: 22 })),
-            h('div', { className: 'dsh-sd-target-main' },
-              h('div', { className: 'dsh-sd-target-title', title: targetName }, targetName),
-              targetMeta !== '' ? h('div', { className: 'dsh-sd-target-meta', title: targetMeta }, targetMeta) : null,
+          isBatch
+            ? h('div', { className: 'dsh-sd-batch-list', role: 'list' },
+              batchTargets.map((item) => h('div', { className: 'dsh-sd-target', key: item.key, role: 'listitem' },
+                h('span', { className: 'dsh-sd-target-icon' }, h(FolderIcon, { size: 20 })),
+                h('div', { className: 'dsh-sd-target-main' },
+                  h('div', { className: 'dsh-sd-target-title', title: item.title }, item.title),
+                  item.meta !== '' ? h('div', { className: 'dsh-sd-target-meta', title: item.meta }, item.meta) : null,
+                ),
+                h('span', { className: 'dsh-sd-count-pill' }, t('cleanupCount', { n: item.count ?? item.sessionIds?.length ?? 0 })),
+              )),
+            )
+            : h('div', { className: 'dsh-sd-target' },
+              h('span', { className: 'dsh-sd-target-icon' }, h(FolderIcon, { size: 22 })),
+              h('div', { className: 'dsh-sd-target-main' },
+                h('div', { className: 'dsh-sd-target-title', title: targetName }, targetName),
+                targetMeta !== '' ? h('div', { className: 'dsh-sd-target-meta', title: targetMeta }, targetMeta) : null,
+              ),
+              h('span', { className: 'dsh-sd-count-pill' }, t('cleanupCount', { n: target?.sessionIds?.length ?? 0 })),
             ),
-            h('span', { className: 'dsh-sd-count-pill' }, t('cleanupCount', { n: target?.sessionIds?.length ?? 0 })),
-          ),
           confirmArchived > 0
             ? h('div', { className: 'dsh-sd-note-box', 'data-tone': 'warn' },
               h('span', { className: 'dsh-sd-note-icon' }, h(AlertTriangleIcon, { size: 18 })),
               h('span', null, t('cleanupArchivedNote', { m: confirmArchived })),
             )
             : null,
-          target?.ungrouped !== true
+          confirmGuideLines.length > 0
             ? h('div', { className: 'dsh-sd-note-box' },
               h('span', { className: 'dsh-sd-note-icon' }, h(InfoIcon, { size: 18 })),
               h('ul', { className: 'dsh-sd-bullets' },
@@ -1641,26 +2014,31 @@ window.__ModuleLoader__.load({
             },
           }, t('cleanupBack')),
           h('div', { className: 'dsh-sd-footer-actions' },
-            target?.ungrouped === true
+            !confirmHasRemovableGroup
               ? null
               : h('button', {
                 type: 'button',
                 className: 'dsh-sd-btn dsh-sd-btn-danger-outline',
                 disabled: working,
-                onClick: () => { if (!working) void cleanWorkspaceAndRemove(target) },
-              }, t('cleanupActionRemove')),
+                onClick: () => {
+                  if (working) return
+                  if (isBatch) void cleanSelectedAndRemove(target)
+                  else void cleanWorkspaceAndRemove(target)
+                },
+              }, isBatch ? t('cleanupBatchActionRemove') : t('cleanupActionRemove')),
             h('button', {
               type: 'button',
               className: 'dsh-sd-btn dsh-sd-btn-danger',
               disabled: working,
               onClick: () => {
                 if (working) return
-                if (target?.ungrouped === true) void cleanUngrouped(target.sessionIds ?? [])
+                if (isBatch) void cleanSelected(target)
+                else if (target?.ungrouped === true) void cleanUngrouped(target.sessionIds ?? [])
                 else void cleanWorkspace(target)
               },
             }, working
               ? h(React.Fragment, null, h('span', { className: 'dsh-sd-spinner' }), t('deleting'))
-              : t('cleanupConfirmAction')),
+              : isBatch ? t('cleanupBatchConfirmAction') : t('cleanupConfirmAction')),
           ),
         ),
       )

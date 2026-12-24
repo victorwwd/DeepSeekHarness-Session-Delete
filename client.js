@@ -36,11 +36,15 @@ window.__ModuleLoader__.load({
         confirmTitle: '删除此会话？',
         confirmDesc: '将永久删除「{title}」的对话记录与本地数据，删除后无法恢复。',
         confirmNote: '运行中的会话无法删除，对应菜单项会置灰。\n删除当前正在查看的会话后，会自动切到同工作区的新会话。\n若暂时无法彻底移除，会先隐藏并立即告知你。',
+        confirmSubtree: '连同它的 {n} 个子代理会话一起删除。',
+        confirmSides: '连同它的 {n} 个旁支对话（只能从这个会话打开，侧栏里看不到）一起删除。',
+        confirmForks: '由此分叉的 {n} 个会话不会被删除。',
         confirmBusy: '会话仍有进行中的工作，无法删除。',
         confirmAction: '永久删除',
         cancel: '取消',
         deleting: '正在删除…',
         done: '会话已删除',
+        donePartial: '只删除了一部分：{message}',
         doneUnloaded: '会话已删除：数据已清除，列表里也不会再出现',
         doneLive: '数据已删除，但这次没能把会话彻底移除：先临时藏了起来（切到「显示已归档」能看到），重启 DSH 后彻底消失',
         failed: '删除失败：{message}',
@@ -75,6 +79,13 @@ window.__ModuleLoader__.load({
         cleanupPartial: '已删除 {n} 个，失败 {m} 个',
         cleanupPartialNote: '已删除 {n} 个会话，失败 {m} 个。剩余会话仍在列表中，可稍后重试。',
         cleanupRemovePartial: '已删除 {n} 个会话，仍有 {m} 个失败；分组没有移除，剩余会话仍在列表中。',
+        cleanupPrecheckFailed: '预检请求失败，未删除任何会话：{message}',
+        cleanupFailedItems: '失败的会话：{items}',
+        cleanupScopeChanged: '分组内容已变化或列表正在刷新，本次未删除。请返回列表重新选择。',
+        cleanupHidden: '{n} 个会话仍驻留内存，只是被隐藏，并未彻底删除。',
+        cleanupIncomplete: '有会话未在此次删除中完成清理。',
+        cleanupRemoveSkipped: '会话未全部彻底删除，分组已保留。',
+        cleanupRemoveGroupFailed: '移除「{title}」失败：{message}',
         cleanupClose: '关闭',
         cleanupBack: '返回',
         cleanupConfirmAction: '仅清空会话',
@@ -101,11 +112,15 @@ window.__ModuleLoader__.load({
         confirmTitle: 'Delete this session?',
         confirmDesc: 'This permanently deletes “{title}” — its chat history and local data. It cannot be undone.',
         confirmNote: 'A running session cannot be deleted; its menu row is disabled.\nDeleting the session you are viewing moves the view to a fresh session in the same workspace.\nIf a full delete is not possible, the session is hidden and you are told immediately.',
+        confirmSubtree: 'Its {n} subagent session(s) are deleted with it.',
+        confirmSides: 'Its {n} side conversation(s) (opened only from this session, never listed in the sidebar) are deleted with it.',
+        confirmForks: '{n} session(s) forked from it will be kept.',
         confirmBusy: 'The session still has work in progress and cannot be deleted.',
         confirmAction: 'Delete permanently',
         cancel: 'Cancel',
         deleting: 'Deleting…',
         done: 'Session deleted',
+        donePartial: 'Only partly deleted: {message}',
         doneUnloaded: 'Session deleted: the data is gone and it will not come back in the list',
         doneLive: 'The data is deleted, but the session itself could not be fully removed this time: it is hidden for now (visible under “show archived”) and disappears for good after a DSH restart',
         failed: 'Delete failed: {message}',
@@ -140,6 +155,13 @@ window.__ModuleLoader__.load({
         cleanupPartial: 'Deleted {n}, {m} failed',
         cleanupPartialNote: 'Deleted {n} session(s); {m} failed. The remaining sessions are still listed and can be retried.',
         cleanupRemovePartial: 'Deleted {n} session(s); {m} failed. The group was not removed, and the remaining sessions are still listed.',
+        cleanupPrecheckFailed: 'The pre-flight request failed; nothing was deleted: {message}',
+        cleanupFailedItems: 'Failed sessions: {items}',
+        cleanupScopeChanged: 'The group contents changed or the list is refreshing. Nothing was deleted; go back and select again.',
+        cleanupHidden: '{n} session(s) are still in memory and were hidden, not fully removed.',
+        cleanupIncomplete: 'Some sessions did not finish cleaning up.',
+        cleanupRemoveSkipped: 'The group was kept because not every session was fully removed.',
+        cleanupRemoveGroupFailed: 'Could not remove “{title}”: {message}',
         cleanupClose: 'Close',
         cleanupBack: 'Back',
         cleanupConfirmAction: 'Sessions only',
@@ -530,6 +552,7 @@ window.__ModuleLoader__.load({
   font-size: 13px;
   line-height: 20px;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 .dsh-sd-alert-icon { display: inline-flex; flex: none; align-items: center; margin-top: 1px; }
 .dsh-sd-progress { display: flex; flex-direction: column; gap: 8px; }
@@ -682,6 +705,166 @@ window.__ModuleLoader__.load({
         }
       }, 'dsh-session-clean: locale')
       return ctx.locale.bind(NS)
+    }
+
+    /* ------------------------------------------------------------------ *
+     * Plain HTTP and safety helpers shared by the single-session dialog and
+     * the cleanup panel. They are also exposed as `__internals` for the
+     * standalone client tests; the loader only reads `inject` / `apply`.
+     * ------------------------------------------------------------------ */
+
+    const API = '/_dsh-session-clean'
+    const PRECHECK_CHUNK = 1000
+    const messageOf = (reason) => (reason instanceof Error ? reason.message : String(reason))
+
+    /** POST one JSON body; HTTP failures are returned, not thrown. */
+    async function postJson(fetchImpl, path, body) {
+      const response = await fetchImpl(`${API}${path}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const payload = await response.json().catch(() => ({}))
+      return { status: response.status, ok: response.ok, payload }
+    }
+
+    /**
+     * Bulk pre-flight. Keep "a member is busy" apart from "the pre-flight
+     * itself failed", and chunk large selections below the Host body limit.
+     * @returns {Promise<{kind: 'ok'} | {kind: 'busy', busy: object[]} | {kind: 'failed', message: string}>}
+     */
+    async function precheckBatch(fetchImpl, sessionIds) {
+      const busy = []
+      for (let start = 0; start < sessionIds.length; start += PRECHECK_CHUNK) {
+        const chunk = sessionIds.slice(start, start + PRECHECK_CHUNK)
+        let result
+        try {
+          result = await postJson(fetchImpl, '/precheck', { sessionIds: chunk })
+        } catch (reason) {
+          return { kind: 'failed', message: messageOf(reason) }
+        }
+        const report = result.payload
+        const requested = new Set(chunk)
+        if (!result.ok) return { kind: 'failed', message: report?.error ?? `HTTP ${result.status}` }
+        if (!Array.isArray(report?.busy) || report.ok !== (report.busy.length === 0) ||
+            report.busy.some((entry) => !requested.has(entry?.sessionId) || !Array.isArray(entry.active) || entry.active.length === 0 ||
+              entry.active.some((member) => typeof member?.sessionId !== 'string' || !Array.isArray(member.activity) || member.activity.length === 0))) {
+          return { kind: 'failed', message: 'Invalid precheck response' }
+        }
+        busy.push(...report.busy)
+      }
+      return busy.length === 0 ? { kind: 'ok' } : { kind: 'busy', busy }
+    }
+
+    /**
+     * Interpret one Host deletion response. A member listed as `resident` or
+     * the root marked `live` is hidden, not fully removed; keep those apart
+     * from the ids that actually no longer exist.
+     */
+    function deletionOutcome(sessionId, payload) {
+      const hidden = new Set(Array.isArray(payload.resident) ? payload.resident.filter((id) => typeof id === 'string') : [])
+      if (payload.hidden === true && hidden.size === 0) {
+        // Without per-member residency, do not count any member as fully removed.
+        for (const id of [sessionId, ...payload.deleted]) if (typeof id === 'string') hidden.add(id)
+      }
+      if (payload.live === true) hidden.add(sessionId)
+      return { hidden, removed: payload.deleted.filter((id) => typeof id === 'string' && !hidden.has(id)) }
+    }
+
+    /**
+     * Delete requests serially, retaining the Host's per-session outcomes even
+     * on partial failure. Progress counts requested top-level ids; removing a
+     * parent may remove its children in the same response.
+     */
+    async function deleteSerially(fetchImpl, sessionIds, onProgress, stopIds = new Set()) {
+      const removed = new Set()
+      const hidden = new Set()
+      const failed = []
+      for (let index = 0; index < sessionIds.length; index += 1) {
+        const sessionId = sessionIds[index]
+        try {
+          if (!removed.has(sessionId)) {
+            const result = await postJson(fetchImpl, '/delete', stopIds.has(sessionId) ? { sessionId, stopActivity: true } : { sessionId })
+            const { payload } = result
+            if (result.ok && Array.isArray(payload?.deleted)) {
+              const outcome = deletionOutcome(sessionId, payload)
+              for (const id of outcome.hidden) if (!removed.has(id)) hidden.add(id)
+              for (const id of outcome.removed) {
+                removed.add(id)
+                hidden.delete(id)
+              }
+            }
+            if (!result.ok || payload?.ok !== true || !(removed.has(sessionId) || hidden.has(sessionId))) {
+              failed.push({ sessionId, error: payload?.error ?? `HTTP ${result.status}` })
+            }
+          }
+        } catch (reason) {
+          failed.push({ sessionId, error: messageOf(reason) })
+        }
+        onProgress?.(index + 1, sessionIds.length)
+      }
+      return { removed, hidden, failed }
+    }
+
+    /** Skip a subagent/side child only when its parent is also in this batch. */
+    function selectTopLevel(sessionIds, subagents) {
+      const selected = new Set(sessionIds.filter((id) => typeof id === 'string' && id !== ''))
+      return [...selected].filter((id) => !selected.has(subagents.get(id)))
+    }
+
+    /** Latest live workspace snapshot, only when it is settled enough to trust. */
+    function readWorkspaceItems(ctx) {
+      const snapshot = ctx?.get?.('workspaces')?.list?.getSnapshot?.()
+      if (snapshot?.phase !== 'ready' || snapshot.state !== 'idle') return undefined
+      return Array.isArray(snapshot.items) ? snapshot.items : undefined
+    }
+
+    /** Refuse a stale confirmation if a selected session moved to another scope. */
+    function stillInCleanupScope(target, items) {
+      if (!Array.isArray(items)) return false
+      if (target.ungrouped) {
+        const owned = new Set(items.flatMap((item) => item.sessionIds))
+        return target.sessionIds.every((id) => !owned.has(id))
+      }
+      const group = items.find((item) => item.workspaceId === target.workspaceId)
+      if (!Array.isArray(group?.sessionIds)) return false
+      const current = new Set(group.sessionIds)
+      return current.size === target.sessionIds.length && target.sessionIds.every((id) => current.has(id))
+    }
+
+    /** Refuse to unregister on partial, hidden, or newly added members. */
+    function shouldRemoveGroup(result, confirmedIds, currentWorkspace) {
+      return result.failed.length === 0 && result.hidden.size === 0 && confirmedIds.length > 0 &&
+        confirmedIds.every((id) => result.removed.has(id)) && Array.isArray(currentWorkspace?.sessionIds) &&
+        currentWorkspace.sessionIds.every((id) => result.removed.has(id))
+    }
+
+    /** Short human list of failed entries for the panel. */
+    function describeFailures(failed, limit = 3) {
+      const head = failed.slice(0, limit).map((entry) => `${String(entry.sessionId).slice(0, 17)}…（${entry.error}）`)
+      return head.join('；') + (failed.length > limit ? ` +${failed.length - limit}` : '')
+    }
+
+    function refreshSessions(ctx) {
+      try { void Promise.resolve(ctx?.get?.('sessions')?.refresh?.()).catch(() => {}) } catch { /* best effort */ }
+    }
+
+    function mainSessionId(ctx) {
+      try {
+        const byId = ctx?.get?.('sessions')?.list?.getSnapshot?.()?.byId
+        const rows = byId instanceof Map ? byId.values() : Object.values(byId ?? {})
+        for (const row of rows) if (row?.retainedBy?.mainView > 0) return row.id
+        return undefined
+      } catch { return undefined }
+    }
+
+    /** Only navigate after deletion if the deleted session is still the one on screen. */
+    function leaveDeletedConversation(ctx, opened, removed, workspaceId) {
+      if (opened === undefined || !removed.has(opened)) return
+      const current = mainSessionId(ctx)
+      if (current !== undefined && current !== opened) return
+      try { ctx?.get?.('uiWorkspace')?.startSession?.(workspaceId) } catch { /* best effort */ }
     }
 
     /* ------------------------------------------------------------------ *
@@ -1083,6 +1266,7 @@ window.__ModuleLoader__.load({
       const request = usePendingRequest()
       const [deleting, setDeleting] = React.useState(false)
       const [error, setError] = React.useState(null)
+      const [info, setInfo] = React.useState(null)
       const toast = useSharedToast()
       const dialogRef = React.useRef(null)
 
@@ -1091,75 +1275,75 @@ window.__ModuleLoader__.load({
       }
       useModalBehavior(dialogRef, request !== null, !deleting, dismiss, request?.sessionId)
 
-      // A fresh request opens with clean in-flight/error state.
+      // A fresh request opens with clean state and asks the Host what the
+      // deletion covers: subagents/side conversations go with it, forks stay.
       React.useEffect(() => {
         setError(null)
         setDeleting(false)
+        setInfo(null)
+        const sessionId = request?.sessionId
+        if (typeof sessionId !== 'string') return undefined
+        let alive = true
+        fetch(`${API}/status?sessionId=${encodeURIComponent(sessionId)}`, { credentials: 'same-origin' })
+          .then((response) => response.json())
+          .then((payload) => {
+            if (!alive || typeof payload?.busy !== 'boolean') return
+            setInfo({
+              subagents: Number(payload.subagents) || 0,
+              sides: Number(payload.sides) || 0,
+              forks: Number(payload.forks) || 0,
+            })
+          })
+          .catch(() => {})
+        return () => { alive = false }
       }, [request?.sessionId])
 
-      /**
-       * Leave the dead conversation: if the session that was just deleted is
-       * the one the main view was showing, start a fresh session in the same
-       * workspace so the user is not left staring at a removed transcript.
-       * Best effort only — a missing/failing uiWorkspace must never turn a
-       * successful delete into a reported failure.
-       * @param {string | undefined} workspaceId - owning workspace, when known.
-       */
-      const leaveDeletedConversation = (workspaceId) => {
-        try {
-          const uiWorkspace = ctx?.get?.('uiWorkspace')
-          if (typeof uiWorkspace?.startSession !== 'function') return
-          if (typeof workspaceId === 'string' && workspaceId !== '') uiWorkspace.startSession(workspaceId)
-          else uiWorkspace.startSession()
-        } catch {
-          // Navigation is a convenience; the delete already succeeded.
-        }
-      }
-
-      const callDelete = async (sessionId) => {
+      const callDelete = async (sessionId, stopActivity) => {
         setDeleting(true)
         setError(null)
-        const wasOpen = request?.wasOpen === true
+        const opened = mainSessionId(ctx) ?? (request?.wasOpen === true ? sessionId : undefined)
         const workspaceId = request?.workspaceId
         try {
-          const response = await fetch('/_dsh-session-clean/delete', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ sessionId }),
-          })
-          const payload = await response.json().catch(() => ({}))
-          if (!response.ok || payload?.ok !== true) {
-            throw new Error(payload?.error ?? `HTTP ${response.status}`)
+          const { status, ok, payload } = await postJson(fetch, '/delete', stopActivity ? { sessionId, stopActivity: true } : { sessionId })
+          if (status === 409 || payload?.code === 'active' || payload?.code === 'stop-timeout') {
+            setError(payload?.error ?? t('confirmBusy'))
+            return
+          }
+          if (!ok || !Array.isArray(payload?.deleted)) {
+            throw new Error(payload?.error ?? `HTTP ${status}`)
+          }
+          const outcome = deletionOutcome(sessionId, payload)
+          if (payload.ok === true && !outcome.removed.includes(sessionId) && !outcome.hidden.has(sessionId)) {
+            throw new Error('Invalid delete response')
+          }
+          settleRequest()
+          refreshSessions(ctx)
+          // Only when the user was still viewing the deleted conversation is
+          // it safe to move them to a fresh session; never fight a navigation
+          // the user made while the request was running.
+          leaveDeletedConversation(ctx, opened, new Set(outcome.removed), workspaceId)
+          if (payload.ok !== true) {
+            showToast({ message: t('donePartial', { message: payload.error ?? '' }), ok: false })
+            return
           }
           // Three honest outcomes, never one blanket "deleted": the Host
           // unloaded the session for real / it stayed resident and was only
           // hidden (degraded probe) / it was already cold.
-          const unloaded = payload?.unloaded === true
-          const stillLive = payload?.live === true
-          showToast({ message: t(unloaded ? 'doneUnloaded' : stillLive ? 'doneLive' : 'done'), ok: true })
-          settleRequest()
-          // Re-pull the session baseline: a *cold* delete leaves no unload
-          // event behind, so without this the dead row lingers in the client
-          // list (and drops into "ungrouped" once its registry slot is gone).
-          // `sessions.refresh()` is the controller's single-flight
-          // `session.list` pull; a failure here must not fail the delete.
-          try {
-            const sessions = ctx?.get?.('sessions')
-            const refreshed = sessions?.refresh?.()
-            if (refreshed && typeof refreshed.catch === 'function') refreshed.catch(() => {})
-          } catch {
-            // Refresh is a convenience; the delete already succeeded.
-          }
-          // Only when the main view was actually showing the deleted session
-          // AND the row is really gone (a "hidden for now" session stays open).
-          if (wasOpen && !stillLive) window.setTimeout(() => leaveDeletedConversation(workspaceId), 0)
+          const hidden = outcome.hidden.size > 0
+          const unloaded = Array.isArray(payload.unloaded) && payload.unloaded.length > 0
+          showToast({ message: t(hidden ? 'doneLive' : unloaded ? 'doneUnloaded' : 'done'), ok: true })
         } catch (reason) {
-          setError(reason instanceof Error ? reason.message : String(reason))
+          setError(messageOf(reason))
         } finally {
           setDeleting(false)
         }
       }
+
+      const scopeNotes = []
+      if (info?.subagents > 0) scopeNotes.push(t('confirmSubtree', { n: info.subagents }))
+      if (info?.sides > 0) scopeNotes.push(t('confirmSides', { n: info.sides }))
+      if (info?.forks > 0) scopeNotes.push(t('confirmForks', { n: info.forks }))
+      const noteLines = [...scopeNotes, ...t('confirmNote').split('\n')]
 
       return h(React.Fragment, null,
         request !== null && h('div', {
@@ -1196,7 +1380,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'dsh-sd-note-box' },
                 h('span', { className: 'dsh-sd-note-icon' }, h(InfoIcon, { size: 18 })),
                 h('ul', { className: 'dsh-sd-bullets' },
-                  t('confirmNote').split('\n').map((line, index) => h('li', { key: index }, line)),
+                  noteLines.map((line, index) => h('li', { key: index }, line)),
                 ),
               ),
               error !== null && h('div', { className: 'dsh-sd-alert', role: 'alert' },
@@ -1395,7 +1579,7 @@ window.__ModuleLoader__.load({
       }, [bridge.open])
 
       const dismiss = () => {
-        if (working) return
+        if (working || runningRef.current) return
         if (target !== null) {
           setTarget(null)
           setError(null)
@@ -1413,272 +1597,108 @@ window.__ModuleLoader__.load({
           (status?.pendingInteraction !== undefined && status?.pendingInteraction !== null)
       }
 
-      /** Refresh the client session list so deleted rows cannot linger. */
-      const refreshSessions = () => {
-        try {
-          const sessions = ctx?.get?.('sessions')
-          const refreshed = sessions?.refresh?.()
-          if (refreshed && typeof refreshed.catch === 'function') refreshed.catch(() => {})
-        } catch {
-          // Refresh is a convenience.
-        }
-      }
-
-      /**
-       * Land in the first remaining workspace after its group got deleted.
-       * `openWorkspace` reuses/creates a blank session there and switches the
-       * main view, which is what "进入第一个还活着的分组" means.
-       * @param {string | Set<string> | undefined} removedWorkspaceIds - removed group id(s).
-       */
-      const openFirstAliveWorkspace = (removedWorkspaceIds) => {
-        const excluded = removedWorkspaceIds instanceof Set
-          ? removedWorkspaceIds
-          : new Set(removedWorkspaceIds ? [removedWorkspaceIds] : [])
-        const alive = (bridge.workspaces ?? []).filter((workspace) => !excluded.has(workspace.workspaceId))
-        const first = alive[0]
-        if (first === undefined) return
-        try {
-          const uiWorkspace = ctx?.get?.('uiWorkspace')
-          if (typeof uiWorkspace?.openWorkspace === 'function') uiWorkspace.openWorkspace(first.workspaceId)
-        } catch {
-          // Navigation is best effort.
-        }
-      }
-
-      /** Leave a deleted open conversation for a fresh one in the same workspace. */
-      const startFreshInWorkspace = (workspaceId) => {
-        try {
-          const uiWorkspace = ctx?.get?.('uiWorkspace')
-          if (typeof uiWorkspace?.startSession === 'function') uiWorkspace.startSession(workspaceId)
-        } catch {
-          // Navigation is best effort.
-        }
-      }
-
-      /**
-       * After a selected batch removed the open conversation, prefer a fresh
-       * session in the first selected workspace that still exists; otherwise
-       * fall back to the first remaining workspace outside the removed set.
-       * @param {Array<{ungrouped?: boolean, workspaceId?: string}>} targets - selected models.
-       * @param {Set<string>} removedWorkspaceIds - groups unregistered in this batch.
-       */
-      const recoverAfterBatch = (targets, removedWorkspaceIds) => {
-        const next = targets.find((target) => target.ungrouped !== true && typeof target.workspaceId === 'string' && !removedWorkspaceIds.has(target.workspaceId))
-        if (next !== undefined) startFreshInWorkspace(next.workspaceId)
-        else openFirstAliveWorkspace(removedWorkspaceIds)
-      }
-
-      /**
-       * Delete one batch serially behind the whole-batch idle gate.
-       * @param {string[]} sessionIds - every member to delete.
-       * @returns {Promise<{ok: number, failed: number, openDeleted: boolean} | null>} null when refused.
-       */
-      const deleteBatch = async (sessionIds) => {
-        // A synchronous ref closes the window before React commits the busy
-        // state: a second click (or Escape) during a delayed precheck must not
-        // start another batch or tear down the running confirmation.
-        if (runningRef.current) return null
+      const runCleanup = async (removeGroup) => {
+        if (runningRef.current || target === null) return
         runningRef.current = true
         setWorking(true)
         setError(null)
-        // Read the main-view retain counts BEFORE deleting: an unload clears
-        // them, so afterwards there is no way to tell whether the conversation
-        // on screen was part of this batch.
-        const openDeleted = sessionIds.some((sessionId) => {
-          try {
-            const sessions = ctx?.get?.('sessions')
-            return (sessions?.retainInfo?.(sessionId)?.getSnapshot?.()?.retainedBy?.mainView ?? 0) > 0
-          } catch {
-            return false
-          }
-        })
         try {
-          const query = sessionIds.map((sessionId) => encodeURIComponent(sessionId)).join(',')
-          const precheckResponse = await fetch(`/_dsh-session-clean/precheck?sessionIds=${query}`, {
-            credentials: 'same-origin',
-          })
-          const precheck = await precheckResponse.json().catch(() => ({}))
-          if (precheck?.ok !== true) {
-            if (Array.isArray(precheck?.busy)) setError(t('cleanupBusyBlocked', { n: precheck.busy.length }))
-            else setError(typeof precheck?.error === 'string' && precheck.error !== '' ? precheck.error : t('cleanupBusyBlocked', { n: sessionIds.length }))
-            return null
+          const targets = target.batch === true ? target.targets : [target]
+          const confirmedIds = [...new Set(targets.flatMap((item) => item.sessionIds ?? []))]
+          const ids = selectTopLevel(confirmedIds, bridge.subagents)
+          if (ids.length === 0) {
+            setError(t('cleanupIncomplete'))
+            return
           }
-          let ok = 0
-          let failed = 0
-          setProgress({ done: 0, total: sessionIds.length })
-          for (let index = 0; index < sessionIds.length; index += 1) {
-            try {
-              const response = await fetch('/_dsh-session-clean/delete', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ sessionId: sessionIds[index] }),
-              })
-              const payload = await response.json().catch(() => ({}))
-              if (response.ok && payload?.ok === true) ok += 1
-              else failed += 1
-            } catch {
-              failed += 1
-            }
-            setProgress({ done: index + 1, total: sessionIds.length })
+          const precheck = await precheckBatch(fetch, ids)
+          if (precheck.kind === 'failed') {
+            setError(t('cleanupPrecheckFailed', { message: precheck.message }))
+            return
           }
-          refreshSessions()
+          if (precheck.kind === 'busy') {
+            setError(t('cleanupBusyBlocked', { n: precheck.busy.length }))
+            return
+          }
+          const items = readWorkspaceItems(ctx)
+          if (!targets.every((item) => stillInCleanupScope(item, items))) {
+            setError(t('cleanupScopeChanged'))
+            return
+          }
+          const opened = mainSessionId(ctx)
+          setProgress({ done: 0, total: ids.length })
+          const result = await deleteSerially(fetch, ids, (done, total) => setProgress({ done, total }))
+          refreshSessions(ctx)
+          const problems = []
+          if (result.failed.length > 0) problems.push(t('cleanupFailedItems', { items: describeFailures(result.failed) }))
+          if (result.hidden.size > 0) problems.push(t('cleanupHidden', { n: result.hidden.size }))
+          if (problems.length === 0 && confirmedIds.some((id) => !result.removed.has(id))) problems.push(t('cleanupIncomplete'))
           showToast({
-            message: failed === 0 ? t('cleanupDone', { n: ok }) : t('cleanupPartial', { n: ok, m: failed }),
-            ok: failed === 0,
+            message: result.failed.length > 0
+              ? t('cleanupPartial', { n: result.removed.size, m: result.failed.length })
+              : t('cleanupDone', { n: result.removed.size }),
+            ok: result.failed.length === 0 && result.hidden.size === 0,
           })
-          return { ok, failed, openDeleted }
+          const removedWorkspaceIds = new Set()
+          if (removeGroup) {
+            const workspaceTargets = targets.filter((item) => item.ungrouped !== true)
+            if (workspaceTargets.length > 0) {
+              const latestItems = readWorkspaceItems(ctx)
+              const canRemove = workspaceTargets.every((item) => shouldRemoveGroup(
+                result,
+                item.sessionIds ?? [],
+                latestItems?.find((workspace) => workspace.workspaceId === item.workspaceId),
+              ))
+              if (!canRemove) {
+                problems.push(t('cleanupRemoveSkipped'))
+              } else {
+                const workspaces = ctx?.get?.('workspaces')
+                if (typeof workspaces?.delete !== 'function') {
+                  problems.push(t('cleanupRemoveUnavailable'))
+                } else {
+                  for (const item of workspaceTargets) {
+                    try {
+                      await workspaces.delete(item.workspaceId)
+                      removedWorkspaceIds.add(item.workspaceId)
+                    } catch (reason) {
+                      problems.push(t('cleanupRemoveGroupFailed', {
+                        title: item.title || item.workspaceId || '',
+                        message: messageOf(reason),
+                      }))
+                    }
+                  }
+                  if (problems.length === 0 && removedWorkspaceIds.size === workspaceTargets.length) {
+                    showToast({
+                      message: target.batch === true
+                        ? t('cleanupBatchRemoveDone', { groups: removedWorkspaceIds.size, sessions: result.removed.size })
+                        : t('cleanupRemoveDone', { title: target.title || target.workspaceId || '' }),
+                      ok: true,
+                    })
+                  }
+                }
+              }
+            }
+          }
+          let recoveryWorkspaceId
+          if (!removeGroup || removedWorkspaceIds.size === 0) {
+            recoveryWorkspaceId = targets.find((item) => item.ungrouped !== true && typeof item.workspaceId === 'string')?.workspaceId
+          } else {
+            recoveryWorkspaceId = targets.find((item) => item.ungrouped !== true && typeof item.workspaceId === 'string' && !removedWorkspaceIds.has(item.workspaceId))?.workspaceId
+          }
+          if (problems.length > 0) {
+            setTarget(null)
+            setError(problems.join('\n'))
+          } else {
+            setTarget(null)
+            publishCleanup({ open: false })
+          }
+          leaveDeletedConversation(ctx, opened, result.removed, recoveryWorkspaceId)
         } catch (reason) {
-          setError(reason instanceof Error ? reason.message : String(reason))
-          return null
+          setError(messageOf(reason))
         } finally {
           setProgress(null)
           setWorking(false)
           runningRef.current = false
         }
-      }
-
-      /** Manual panel: clean one live workspace. */
-      const cleanWorkspace = async (workspace) => {
-        const result = await deleteBatch([...(workspace?.sessionIds ?? [])])
-        if (result === null) return
-        setTarget(null)
-        if (result.failed > 0) {
-          // Leave the partial result visible in the list instead of letting a
-          // short-lived toast be the only trace of the sessions still present.
-          setError(t('cleanupPartialNote', { n: result.ok, m: result.failed }))
-        } else {
-          publishCleanup({ open: false })
-        }
-        // The workspace still exists, so land in a fresh session of it rather
-        // than staying on the transcript we just deleted.
-        if (result.openDeleted) startFreshInWorkspace(workspace.workspaceId)
-      }
-
-      /**
-       * Manual panel: clean the Ungrouped bucket (sessions no workspace owns).
-       * There is no workspace to land in, so the view falls back to the first
-       * remaining workspace.
-       */
-      const cleanUngrouped = async (sessionIds) => {
-        const result = await deleteBatch([...sessionIds])
-        if (result === null) return
-        setTarget(null)
-        if (result.failed > 0) setError(t('cleanupPartialNote', { n: result.ok, m: result.failed }))
-        else publishCleanup({ open: false })
-        if (result.openDeleted) openFirstAliveWorkspace('')
-      }
-
-      /**
-       * Clean one workspace AND unregister the group in one pass — the panel's
-       * "thorough" action. The group removal reuses the shipped
-       * workspaces.delete, so the sidebar bookkeeping is exactly what the
-       * official action would have done; the difference is that the sessions
-       * are gone first instead of spilling into Ungrouped.
-       * @param {{workspaceId: string, title?: string, path?: string, sessionIds: string[]}} workspace - target group.
-       */
-      const cleanWorkspaceAndRemove = async (workspace) => {
-        const result = await deleteBatch([...(workspace?.sessionIds ?? [])])
-        if (result === null) return
-        // Never unregister the group after a partial delete: failed sessions
-        // would spill into Ungrouped while the user was told the whole group
-        // was removed. Keep the group, report the partial result, and let the
-        // user retry from the refreshed list.
-        if (result.failed > 0) {
-          setTarget(null)
-          setError(t('cleanupRemovePartial', { n: result.ok, m: result.failed }))
-          if (result.openDeleted) startFreshInWorkspace(workspace.workspaceId)
-          return
-        }
-        let removed = false
-        try {
-          const workspaces = ctx?.get?.('workspaces')
-          if (typeof workspaces?.delete === 'function') {
-            await workspaces.delete(workspace.workspaceId)
-            removed = true
-          } else {
-            setError(t('cleanupRemoveUnavailable'))
-          }
-        } catch (reason) {
-          setError(reason instanceof Error ? reason.message : String(reason))
-        }
-        setTarget(null)
-        if (removed) {
-          publishCleanup({ open: false })
-          showToast({
-            message: t('cleanupRemoveDone', { title: workspace.title || workspace.path || workspace.workspaceId }),
-            ok: true,
-          })
-        }
-        if (result.openDeleted || removed) openFirstAliveWorkspace(workspace.workspaceId)
-      }
-
-      /**
-       * Batch action: delete every session in the selected groups, keeping the
-       * groups themselves. The groups' different kinds (workspaces plus the
-       * ungrouped bucket) do not matter for a sessions-only cleanup.
-       * @param {{targets: Array<{sessionIds: string[]}>}} batchTarget - selected models.
-       */
-      const cleanSelected = async (batchTarget) => {
-        const targets = batchTarget?.targets ?? []
-        const result = await deleteBatch(targets.flatMap((target) => target.sessionIds ?? []))
-        if (result === null) return
-        setTarget(null)
-        if (result.failed > 0) {
-          setError(t('cleanupPartialNote', { n: result.ok, m: result.failed }))
-          if (result.openDeleted) recoverAfterBatch(targets, new Set())
-          return
-        }
-        publishCleanup({ open: false })
-        if (result.openDeleted) recoverAfterBatch(targets, new Set())
-      }
-
-      /**
-       * Batch action: delete every session in the selected groups, then
-       * unregister each selected workspace. The ungrouped bucket has no
-       * workspace record; once its sessions are gone it disappears with them.
-       * Nothing is unregistered unless every session was deleted. A group
-       * removal failure is reported separately and never disguised as success.
-       * @param {{targets: Array<{ungrouped?: boolean, workspaceId?: string, sessionIds: string[]}>}} batchTarget - selected models.
-       */
-      const cleanSelectedAndRemove = async (batchTarget) => {
-        const targets = batchTarget?.targets ?? []
-        const result = await deleteBatch(targets.flatMap((target) => target.sessionIds ?? []))
-        if (result === null) return
-        if (result.failed > 0) {
-          setTarget(null)
-          setError(t('cleanupBatchRemovePartial', { n: result.ok, m: result.failed }))
-          if (result.openDeleted) recoverAfterBatch(targets, new Set())
-          return
-        }
-        const workspaces = ctx?.get?.('workspaces')
-        const removedIds = new Set()
-        let removedCount = 0
-        let removeFailed = 0
-        let lastError = null
-        for (const target of targets) {
-          if (target.ungrouped === true) continue
-          try {
-            if (typeof workspaces?.delete !== 'function') throw new Error(t('cleanupRemoveUnavailable'))
-            await workspaces.delete(target.workspaceId)
-            removedIds.add(target.workspaceId)
-            removedCount += 1
-          } catch (reason) {
-            removeFailed += 1
-            lastError = reason instanceof Error ? reason.message : String(reason)
-          }
-        }
-        setTarget(null)
-        if (removeFailed === 0) {
-          publishCleanup({ open: false })
-          showToast({
-            message: t('cleanupBatchRemoveDone', { groups: removedCount, sessions: result.ok }),
-            ok: true,
-          })
-        } else {
-          setError(t('cleanupBatchRemoveFailed', { m: removeFailed, message: lastError ?? '' }))
-        }
-        if (result.openDeleted || removedCount > 0) recoverAfterBatch(targets, removedIds)
       }
 
       const groups = (bridge.workspaces ?? []).filter((workspace) => (workspace?.sessionIds?.length ?? 0) > 0)
@@ -2043,9 +2063,7 @@ window.__ModuleLoader__.load({
                 className: 'dsh-sd-btn dsh-sd-btn-danger-outline',
                 disabled: working,
                 onClick: () => {
-                  if (working) return
-                  if (isBatch) void cleanSelectedAndRemove(target)
-                  else void cleanWorkspaceAndRemove(target)
+                  if (!working) void runCleanup(true)
                 },
               }, isBatch ? t('cleanupBatchActionRemove') : t('cleanupActionRemove')),
             h('button', {
@@ -2053,10 +2071,7 @@ window.__ModuleLoader__.load({
               className: 'dsh-sd-btn dsh-sd-btn-danger',
               disabled: working,
               onClick: () => {
-                if (working) return
-                if (isBatch) void cleanSelected(target)
-                else if (target?.ungrouped === true) void cleanUngrouped(target.sessionIds ?? [])
-                else void cleanWorkspace(target)
+                if (!working) void runCleanup(false)
               },
             }, working
               ? h(React.Fragment, null, h('span', { className: 'dsh-sd-spinner' }), t('deleting'))
@@ -2078,6 +2093,21 @@ window.__ModuleLoader__.load({
     }
 
     return {
+      // Pure helpers exercised by the standalone client smoke test; the
+      // loader reads only `inject` and `apply`.
+      __internals: {
+        precheckBatch,
+        deletionOutcome,
+        deleteSerially,
+        selectTopLevel,
+        stillInCleanupScope,
+        shouldRemoveGroup,
+        describeFailures,
+        refreshSessions,
+        mainSessionId,
+        leaveDeletedConversation,
+        bucketSessions,
+      },
       inject: ['slots', 'locale'],
       apply(ctx) {
         ensureStyles()

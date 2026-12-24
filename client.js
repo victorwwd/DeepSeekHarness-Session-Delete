@@ -59,7 +59,7 @@ window.__ModuleLoader__.load({
         failed: '删除失败：{message}',
         cleanupFooter: '清理会话分组',
         cleanupTitle: '清理会话分组',
-        cleanupDesc: '选择一个或多个分组，删除它们下面的全部会话。此操作不可恢复，运行中的会话可先停止再清理。',
+        cleanupDesc: '选择一个或多个分组，删除它们下面的全部会话；也可以展开分组，只勾选其中的会话。此操作不可恢复，运行中的会话可先停止再清理。',
         cleanupEmpty: '还没有可清理的分组',
         cleanupEmptyHint: '带有会话的分组会显示在这里。',
         cleanupCount: '{n} 个会话',
@@ -72,15 +72,25 @@ window.__ModuleLoader__.load({
         cleanupAction: '清空',
         cleanupActionAria: '清空「{title}」的会话',
         cleanupSelectAll: '全选',
-        cleanupSelectAllHint: '全选可清理的分组',
-        cleanupSelectAllUnavailable: '当前没有可勾选的分组',
-        cleanupSelectAria: '选择「{title}」',
+        cleanupSelectAllHint: '全选所有分组中的会话',
+        cleanupSelectAllUnavailable: '当前没有可勾选的会话',
+        cleanupSelectAria: '选择整个「{title}」分组',
         cleanupSummary: '共有 {groups} 个分组，{sessions} 个会话',
-        cleanupSelectedSummary: '已选 {groups} 个分组，{sessions} 个会话',
-        cleanupSelectionAria: '已选分组的批量操作',
+        cleanupSelectedSummary: '已选 {sessions} 个会话（涉及 {groups} 个分组）',
+        cleanupSelectionAria: '已选会话的批量操作',
         cleanupClearSelection: '取消选择',
         cleanupBatchDelete: '批量删除…',
-        cleanupBatchDeleteAria: '批量删除已选的 {groups} 个分组中的 {sessions} 个会话',
+        cleanupBatchDeleteAria: '批量删除已选的 {sessions} 个会话（涉及 {groups} 个分组）',
+        cleanupExpandAria: '展开「{title}」的会话',
+        cleanupCollapseAria: '折叠「{title}」的会话',
+        cleanupSessionListAria: '「{title}」中的会话',
+        cleanupSessionSelectAria: '选择会话「{title}」',
+        cleanupSessionArchivedTag: '已归档',
+        cleanupSessionHiddenTag: '含 {n} 个隐藏会话',
+        cleanupSessionsConfirmTitle: '清理所选会话？',
+        cleanupSessionsConfirmDesc: '将永久删除所选的 {sessions} 个会话及其本地数据，删除后无法恢复。',
+        cleanupSessionsConfirmAction: '删除所选会话',
+        cleanupSessionsOnlyNote: '只删除上面列出的所选会话，不会移除它们所在的分组。',
         cleanupLearnMore: '了解更多',
         cleanupLearnMoreHref: 'https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/blob/main/README.zh.md',
         cleanupConfirmTitle: '清空「{title}」的全部会话？',
@@ -147,7 +157,7 @@ window.__ModuleLoader__.load({
         failed: 'Delete failed: {message}',
         cleanupFooter: 'Clean session groups',
         cleanupTitle: 'Clean session groups',
-        cleanupDesc: 'Pick one or more groups and delete every session they contain. This cannot be undone; running sessions can be stopped before cleaning.',
+        cleanupDesc: 'Pick one or more groups to delete every session they contain, or expand a group to select individual sessions. This cannot be undone; running sessions can be stopped before cleaning.',
         cleanupEmpty: 'No groups to clean yet',
         cleanupEmptyHint: 'Groups with sessions will appear here.',
         cleanupCount: '{n} sessions',
@@ -160,15 +170,25 @@ window.__ModuleLoader__.load({
         cleanupAction: 'Clean',
         cleanupActionAria: 'Clean sessions in “{title}”',
         cleanupSelectAll: 'Select all',
-        cleanupSelectAllHint: 'Select all groups that can be cleaned',
-        cleanupSelectAllUnavailable: 'No groups can be selected right now',
-        cleanupSelectAria: 'Select “{title}”',
+        cleanupSelectAllHint: 'Select all sessions in all groups',
+        cleanupSelectAllUnavailable: 'No sessions can be selected right now',
+        cleanupSelectAria: 'Select all of “{title}”',
         cleanupSummary: '{groups} groups, {sessions} sessions in total',
-        cleanupSelectedSummary: '{groups} selected · {sessions} sessions',
-        cleanupSelectionAria: 'Bulk actions for selected groups',
+        cleanupSelectedSummary: '{sessions} selected across {groups} groups',
+        cleanupSelectionAria: 'Bulk actions for selected sessions',
         cleanupClearSelection: 'Clear selection',
         cleanupBatchDelete: 'Delete selected…',
-        cleanupBatchDeleteAria: 'Delete sessions in the {groups} selected groups ({sessions} sessions)',
+        cleanupBatchDeleteAria: 'Delete the {sessions} selected sessions across {groups} groups',
+        cleanupExpandAria: 'Expand the sessions in “{title}”',
+        cleanupCollapseAria: 'Collapse the sessions in “{title}”',
+        cleanupSessionListAria: 'Sessions in “{title}”',
+        cleanupSessionSelectAria: 'Select session “{title}”',
+        cleanupSessionArchivedTag: 'Archived',
+        cleanupSessionHiddenTag: '{n} hidden session(s) included',
+        cleanupSessionsConfirmTitle: 'Clean the selected sessions?',
+        cleanupSessionsConfirmDesc: 'This permanently deletes the {sessions} selected session(s) and their local data. It cannot be undone.',
+        cleanupSessionsConfirmAction: 'Delete selected sessions',
+        cleanupSessionsOnlyNote: 'Only the selected sessions above are deleted; the groups they belong to are kept.',
         cleanupLearnMore: 'Learn more',
         cleanupLearnMoreHref: 'https://github.com/Ansellwan/DeepSeekHarness-Session-Delete#readme',
         cleanupConfirmTitle: 'Delete every session in “{title}”?',
@@ -312,6 +332,31 @@ window.__ModuleLoader__.load({
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.dsh-sd-group-block { display: flex; flex: none; flex-direction: column; min-width: 0; }
+.dsh-sd-expander {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 32px;
+  box-sizing: border-box;
+  margin: 0 0 0 -4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+@media (hover: hover) {
+  .dsh-sd-expander:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+}
+.dsh-sd-expander:focus-visible { outline-offset: -2px; }
+.dsh-sd-expander:disabled { opacity: .35; cursor: not-allowed; }
 .dsh-sd-group {
   display: flex;
   flex: none;
@@ -402,6 +447,36 @@ window.__ModuleLoader__.load({
 }
 .dsh-sd-icon-btn:active:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
 .dsh-sd-icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+.dsh-sd-session-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  margin: 4px 0 0 38px;
+  padding: 3px 0 3px 14px;
+  border-left: 2px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, var(--dsw-alias-border-l2));
+}
+.dsh-sd-session {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border-radius: var(--dsw-radius-sm);
+  transition: background-color 140ms ease;
+}
+@media (hover: hover) {
+  .dsh-sd-session:hover { background: var(--dsw-alias-interactive-bg-hover); }
+}
+.dsh-sd-session[data-selected="true"] {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 6%, transparent);
+}
+.dsh-sd-session > .dsh-sd-row-check { margin-top: 1px; }
+.dsh-sd-session-icon { display: inline-flex; flex: none; align-items: center; margin-top: 2px; color: var(--dsw-alias-label-tertiary); }
+.dsh-sd-session-main { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.dsh-sd-session-title { overflow: hidden; color: var(--dsw-alias-label-primary); font-size: 13.5px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-sd-session-flags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .dsh-sd-btn {
   appearance: none;
   -webkit-appearance: none;
@@ -458,7 +533,7 @@ window.__ModuleLoader__.load({
     background: var(--dsw-alias-interactive-bg-hover-danger);
   }
 }
-.dsh-sd-btn:focus-visible, .dsh-sd-icon-btn:focus-visible, .dsh-sd-learn:focus-visible, .dsh-sd-foot:focus-visible {
+.dsh-sd-btn:focus-visible, .dsh-sd-icon-btn:focus-visible, .dsh-sd-learn:focus-visible, .dsh-sd-foot:focus-visible, .dsh-sd-expander:focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary);
   outline-offset: 2px;
 }
@@ -714,6 +789,8 @@ window.__ModuleLoader__.load({
   .dsh-sd-panel-footer { padding: 14px 20px 16px; }
   .dsh-sd-title { font-size: 21px; line-height: 30px; }
   .dsh-sd-group { gap: 10px; padding: 10px 10px 10px 13px; }
+  .dsh-sd-session-list { margin-left: 28px; padding-left: 10px; }
+  .dsh-sd-session { gap: 7px; padding: 5px 6px; }
   .dsh-sd-count-pill { padding: 5px 10px; font-size: 12px; }
   .dsh-sd-confirm { width: 100%; }
   .dsh-sd-confirm-body { padding: 24px 20px 20px; }
@@ -726,7 +803,7 @@ window.__ModuleLoader__.load({
 }
 @media (prefers-reduced-motion: reduce) {
   .dsh-sd-overlay, .dsh-sd-dialog, .dsh-sd-toast { animation: none; }
-  .dsh-sd-group, .dsh-sd-icon-btn, .dsh-sd-btn, .dsh-sd-header-action, .dsh-sd-foot, .dsh-sd-progress-fill, .dsh-sd-checkbox-box { transition: none; }
+  .dsh-sd-group, .dsh-sd-session, .dsh-sd-expander, .dsh-sd-icon-btn, .dsh-sd-btn, .dsh-sd-header-action, .dsh-sd-foot, .dsh-sd-progress-fill, .dsh-sd-checkbox-box { transition: none; }
   .dsh-sd-spinner { animation: none; }
 }
 `
@@ -1051,6 +1128,12 @@ window.__ModuleLoader__.load({
     function FolderIcon({ size = 22, strokeWidth = 1.7 }) {
       return h(SvgBase, { size, strokeWidth },
         h('path', { d: 'M3 7.5A2.5 2.5 0 0 1 5.5 5h3.7a2 2 0 0 1 1.5.68L12.1 7h5.4A2.5 2.5 0 0 1 20 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-12A2.5 2.5 0 0 1 3 16.5z' }),
+      )
+    }
+
+    function ChevronIcon({ size = 16, strokeWidth = 1.9, expanded = false }) {
+      return h(SvgBase, { size, strokeWidth },
+        h('path', { d: expanded ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6' }),
       )
     }
 
@@ -1535,6 +1618,8 @@ window.__ModuleLoader__.load({
       statuses: null,
       /** @type {string[]} sessions owned by no workspace (the "Ungrouped" bucket) */
       ungroupedSessionIds: [],
+      /** @type {Record<string, {title: string, archived: boolean}>} id → display metadata */
+      sessionInfo: {},
       /** @type {Map<string, string | undefined>} child id → direct parent id in the sidebar list */
       subagents: new Map(),
     }
@@ -1581,6 +1666,77 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Pick the labels and archive state the cleanup rows need out of the live
+     * SessionSummary list. `displayTitle` is the human-facing label; older
+     * hosts and sparse rows fall back to the durable title, then the id.
+     * @param {Map<string, object> | Record<string, object> | undefined | null} byId - live session rows.
+     * @param {Set<string>} archived - archive ids from the workspace registry.
+     * @returns {Record<string, {title: string, archived: boolean}>}
+     */
+    function buildSessionInfo(byId, archived) {
+      const entries = byId instanceof Map ? byId : Object.entries(byId ?? {})
+      const info = {}
+      for (const [key, row] of entries) {
+        if (row === null || typeof row !== 'object') continue
+        const id = typeof row.id === 'string' && row.id !== '' ? row.id : key
+        if (typeof id !== 'string' || id === '') continue
+        const display = typeof row.displayTitle === 'string' ? row.displayTitle.trim() : ''
+        const durable = typeof row.title === 'string' ? row.title.trim() : ''
+        info[id] = {
+          title: display !== '' ? display : durable !== '' ? durable : id,
+          archived: archived instanceof Set ? archived.has(id) : false,
+        }
+      }
+      return info
+    }
+
+    /**
+     * Split one cleanup group into top-level rows plus the hidden members that
+     * ride with each row (subagent subtrees and side conversations). Membership
+     * comes from the group's authoritative id list; lineage comes from the
+     * session list, so hidden children do not need to be listed by the group.
+     * @param {string[]} sessionIds - ids owned by the group (or ungrouped roots).
+     * @param {Map<string, string | undefined>} subagents - child id → parent id.
+     * @returns {{roots: string[], membersOf: (rootId: string) => string[]}}
+     */
+    function buildSessionForest(sessionIds, subagents) {
+      const ids = []
+      const seen = new Set()
+      for (const id of Array.isArray(sessionIds) ? sessionIds : []) {
+        if (typeof id !== 'string' || id === '' || seen.has(id)) continue
+        seen.add(id)
+        ids.push(id)
+      }
+      const childrenByParent = new Map()
+      if (subagents instanceof Map) {
+        for (const [child, parent] of subagents) {
+          if (typeof child !== 'string' || child === '' || typeof parent !== 'string' || parent === '') continue
+          let children = childrenByParent.get(parent)
+          if (children === undefined) {
+            children = []
+            childrenByParent.set(parent, children)
+          }
+          children.push(child)
+        }
+      }
+      const roots = ids.filter((id) => !seen.has(subagents instanceof Map ? subagents.get(id) : undefined))
+      const membersOf = (rootId) => {
+        const members = []
+        const visited = new Set()
+        const queue = [rootId]
+        while (queue.length > 0) {
+          const id = queue.shift()
+          if (typeof id !== 'string' || id === '' || visited.has(id)) continue
+          visited.add(id)
+          members.push(id)
+          for (const child of childrenByParent.get(id) ?? []) queue.push(child)
+        }
+        return members
+      }
+      return { roots, membersOf }
+    }
+
+    /**
      * "Clean session groups" entry. Wide sidebars use the workspace header's
      * action slot; the collapsed rail keeps the same icon in the sidebar footer.
      * Either seat owns the workspace/status hooks and publishes the live data
@@ -1599,6 +1755,7 @@ window.__ModuleLoader__.load({
       const owned = new Set()
       for (const workspace of workspaces) for (const id of workspace?.sessionIds ?? []) owned.add(id)
       const { ungrouped: ungroupedSessionIds, subagents } = bucketSessions(summaries, owned)
+      const sessionInfo = buildSessionInfo(summaries, archivedSet)
       /** @param {string} sessionId - id to classify. @returns {boolean} hidden inside a workspace row. */
       const isArchived = (sessionId) => archivedSet.has(sessionId)
       /** @param {string[]} sessionIds - a group's members. @returns {{visible: number, archived: number}} */
@@ -1632,6 +1789,7 @@ window.__ModuleLoader__.load({
           }),
           statuses,
           ungroupedSessionIds,
+          sessionInfo,
           ungroupedVisible: ungroupedSplit.visible,
           ungroupedArchived: ungroupedSplit.archived,
         })
@@ -1675,7 +1833,8 @@ window.__ModuleLoader__.load({
       const [error, setError] = React.useState(null)
       const [working, setWorking] = React.useState(false)
       const [busy, setBusy] = React.useState(null)
-      const [selectedKeys, setSelectedKeys] = React.useState(() => new Set())
+      const [selectedSessionIds, setSelectedSessionIds] = React.useState(() => new Set())
+      const [expandedKeys, setExpandedKeys] = React.useState(() => new Set())
       const dialogRef = React.useRef(null)
       const runningRef = React.useRef(false)
 
@@ -1686,7 +1845,8 @@ window.__ModuleLoader__.load({
           setError(null)
           setWorking(false)
           setBusy(null)
-          setSelectedKeys((previous) => (previous.size === 0 ? previous : new Set()))
+          setSelectedSessionIds((previous) => (previous.size === 0 ? previous : new Set()))
+          setExpandedKeys((previous) => (previous.size === 0 ? previous : new Set()))
           runningRef.current = false
         }
       }, [bridge.open])
@@ -1718,9 +1878,19 @@ window.__ModuleLoader__.load({
         setError(null)
         setBusy(null)
         try {
-          const targets = target.batch === true ? target.targets : [target]
-          const confirmedIds = [...new Set(targets.flatMap((item) => item.sessionIds ?? []))]
-          const ids = selectTopLevel(confirmedIds, bridge.subagents)
+          const batch = target.batch === true
+          const batchGroupMode = batch && target.allGroupsComplete === true
+          const batchSessions = batch ? (target.sessions ?? []) : []
+          const batchGroups = batch ? (target.groups ?? []) : []
+          const scopeGroups = batch ? batchGroups : [target]
+          const confirmedIds = batch
+            ? batchGroupMode
+              ? [...new Set(batchGroups.flatMap((item) => item.sessionIds ?? []))]
+              : [...new Set(batchSessions.flatMap((item) => item.memberIds ?? (item.id ? [item.id] : [])))]
+            : [...new Set(target.sessionIds ?? [])]
+          const ids = batch && !batchGroupMode
+            ? selectTopLevel(batchSessions.map((item) => item.id), bridge.subagents)
+            : selectTopLevel(confirmedIds, bridge.subagents)
           if (ids.length === 0) {
             setError(t('cleanupIncomplete'))
             return
@@ -1741,7 +1911,16 @@ window.__ModuleLoader__.load({
             return
           }
           const items = readWorkspaceItems(ctx)
-          if (!targets.every((item) => stillInCleanupScope(item, items))) {
+          const inScope = batch && !batchGroupMode
+            ? batchSessions.length > 0 && Array.isArray(items) && batchSessions.every((item) => {
+              if (item.ungrouped === true) {
+                return !items.some((workspace) => (workspace?.sessionIds ?? []).includes(item.id))
+              }
+              const workspace = items.find((candidate) => candidate.workspaceId === item.workspaceId)
+              return Array.isArray(workspace?.sessionIds) && workspace.sessionIds.includes(item.id)
+            })
+            : scopeGroups.every((item) => stillInCleanupScope(item, items))
+          if (!inScope) {
             setError(t('cleanupScopeChanged'))
             return
           }
@@ -1761,7 +1940,9 @@ window.__ModuleLoader__.load({
           })
           const removedWorkspaceIds = new Set()
           if (removeGroup) {
-            const workspaceTargets = targets.filter((item) => item.ungrouped !== true)
+            const workspaceTargets = batch
+              ? (batchGroupMode ? batchGroups.filter((item) => item.ungrouped !== true) : [])
+              : (target.ungrouped === true ? [] : [target])
             if (workspaceTargets.length > 0) {
               const latestItems = readWorkspaceItems(ctx)
               const canRemove = workspaceTargets.every((item) => shouldRemoveGroup(
@@ -1801,9 +1982,9 @@ window.__ModuleLoader__.load({
           }
           let recoveryWorkspaceId
           if (!removeGroup || removedWorkspaceIds.size === 0) {
-            recoveryWorkspaceId = targets.find((item) => item.ungrouped !== true && typeof item.workspaceId === 'string')?.workspaceId
+            recoveryWorkspaceId = scopeGroups.find((item) => item.ungrouped !== true && typeof item.workspaceId === 'string')?.workspaceId
           } else {
-            recoveryWorkspaceId = targets.find((item) => item.ungrouped !== true && typeof item.workspaceId === 'string' && !removedWorkspaceIds.has(item.workspaceId))?.workspaceId
+            recoveryWorkspaceId = scopeGroups.find((item) => item.ungrouped !== true && typeof item.workspaceId === 'string' && !removedWorkspaceIds.has(item.workspaceId))?.workspaceId
           }
           if (problems.length > 0) {
             setTarget(null)
@@ -1822,77 +2003,154 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const sessionInfo = bridge.sessionInfo ?? {}
+      const subagents = bridge.subagents instanceof Map ? bridge.subagents : new Map()
+      const isArchivedMember = (sessionId) => sessionInfo[sessionId]?.archived === true || subagents.has(sessionId)
+      const makeSession = (rootId, forest, groupInfo) => {
+        const memberIds = forest.membersOf(rootId)
+        const info = sessionInfo[rootId]
+        return {
+          key: `session:${rootId}`,
+          id: rootId,
+          title: info?.title || rootId,
+          archived: info?.archived === true,
+          busy: memberIds.filter(isBusy).length,
+          memberIds,
+          count: memberIds.length,
+          ...groupInfo,
+        }
+      }
       const groups = (bridge.workspaces ?? []).filter((workspace) => (workspace?.sessionIds?.length ?? 0) > 0)
       const ungroupedIds = (bridge.ungroupedSessionIds ?? []).filter((sessionId) => typeof sessionId === 'string')
       const showUngrouped = ungroupedIds.length > 0
       const workspaceModels = groups.map((workspace) => {
+        const key = `workspace:${workspace.workspaceId}`
         const sessionIds = [...(workspace.sessionIds ?? [])]
+        const title = workspace.title || workspace.path || workspace.workspaceId
+        const meta = workspace.path ?? ''
+        const forest = buildSessionForest(sessionIds, subagents)
+        const groupInfo = {
+          groupKey: key,
+          groupTitle: title,
+          groupMeta: meta,
+          workspaceId: workspace.workspaceId,
+          ungrouped: false,
+        }
         return {
-          key: `workspace:${workspace.workspaceId}`,
+          key,
           ungrouped: false,
           workspaceId: workspace.workspaceId,
           workspace,
-          title: workspace.title || workspace.path || workspace.workspaceId,
-          meta: workspace.path ?? '',
+          title,
+          meta,
           count: sessionIds.length,
           busy: sessionIds.filter(isBusy).length,
-          archived: workspace.archived ?? 0,
+          archived: workspace.archived ?? sessionIds.filter(isArchivedMember).length,
           sessionIds,
+          sessions: forest.roots.map((rootId) => makeSession(rootId, forest, groupInfo)),
         }
       })
       // "Ungrouped" is a sidebar bucket, not a workspace: sessions spilled
       // from a deleted group (or created outside any workspace) live here,
       // and nothing else can clear them. It participates in batch selection
       // for sessions-only cleanup; the remove action simply skips unregistering.
+      const ungroupedForest = showUngrouped ? buildSessionForest(ungroupedIds, subagents) : null
+      const ungroupedMembers = ungroupedForest === null
+        ? []
+        : [...new Set(ungroupedForest.roots.flatMap((rootId) => ungroupedForest.membersOf(rootId)))]
+      const ungroupedGroupInfo = {
+        groupKey: '__ungrouped__',
+        groupTitle: t('cleanupUngrouped'),
+        groupMeta: t('cleanupUngroupedHint'),
+        workspaceId: undefined,
+        ungrouped: true,
+      }
       const ungroupedModel = showUngrouped
         ? {
           key: '__ungrouped__',
           ungrouped: true,
           title: t('cleanupUngrouped'),
           meta: t('cleanupUngroupedHint'),
-          count: ungroupedIds.length,
-          busy: ungroupedIds.filter(isBusy).length,
-          archived: bridge.ungroupedArchived ?? 0,
-          sessionIds: ungroupedIds,
+          count: ungroupedMembers.length,
+          busy: ungroupedMembers.filter(isBusy).length,
+          archived: ungroupedMembers.filter(isArchivedMember).length,
+          sessionIds: ungroupedMembers,
+          sessions: ungroupedForest.roots.map((rootId) => makeSession(rootId, ungroupedForest, ungroupedGroupInfo)),
         }
         : null
       const allModels = ungroupedModel === null ? workspaceModels : [...workspaceModels, ungroupedModel]
-      const selectableModels = allModels.filter((model) => model.count > 0)
-      const selectedModels = selectableModels.filter((model) => selectedKeys.has(model.key))
-      const selectedModelKeys = new Set(selectedModels.map((model) => model.key))
-      const selectedSessionCount = selectedModels.reduce((count, model) => count + model.count, 0)
-      const allSelected = selectableModels.length > 0 && selectedModels.length === selectableModels.length
-      const someSelected = selectedModels.length > 0 && !allSelected
+      const sessions = allModels.flatMap((model) => model.sessions)
+      const selectedSessions = sessions.filter((session) => selectedSessionIds.has(session.id))
+      const selectedGroups = allModels.filter((model) => model.sessions.some((session) => selectedSessionIds.has(session.id)))
+      const selectedSessionCount = selectedSessions.reduce((count, session) => count + session.count, 0)
+      const allSelected = sessions.length > 0 && selectedSessions.length === sessions.length
+      const someSelected = selectedSessions.length > 0 && !allSelected
       const totalSessions = allModels.reduce((count, model) => count + model.count, 0)
       const groupCount = allModels.length
       const summaryParts = renderHighlightedCounts(t('cleanupSummary', { groups: groupCount, sessions: totalSessions }))
-      const selectedSummaryParts = renderHighlightedCounts(t('cleanupSelectedSummary', { groups: selectedModels.length, sessions: selectedSessionCount }))
+      const selectedSummaryParts = renderHighlightedCounts(t('cleanupSelectedSummary', { groups: selectedGroups.length, sessions: selectedSessionCount }))
       const errorNode = error !== null
         ? h('div', { className: 'dsh-sd-alert', role: 'alert' },
           h('span', { className: 'dsh-sd-alert-icon' }, h(AlertTriangleIcon, { size: 18 })),
           h('span', null, error))
         : null
 
-      // Prune selections whose group disappeared or emptied while the panel
-      // was open; never let an invisible row stay selected.
+      // Prune selections and open groups whose rows disappeared while the
+      // panel was open; never let an invisible row stay selected or expanded.
       React.useEffect(() => {
-        setSelectedKeys((previous) => {
+        const allowedSessions = new Set(sessions.map((session) => session.id))
+        setSelectedSessionIds((previous) => {
           if (previous.size === 0) return previous
-          const allowed = new Set(selectableModels.map((model) => model.key))
           let changed = false
           const next = new Set()
-          for (const key of previous) {
-            if (allowed.has(key)) next.add(key)
+          for (const id of previous) {
+            if (allowedSessions.has(id)) next.add(id)
             else changed = true
           }
           return changed ? next : previous
         })
-      }, [bridge.workspaces, bridge.statuses, bridge.ungroupedSessionIds, bridge.ungroupedArchived])
+        const allowedGroups = new Set(allModels.map((model) => model.key))
+        setExpandedKeys((previous) => {
+          if (previous.size === 0) return previous
+          let changed = false
+          const next = new Set()
+          for (const key of previous) {
+            if (allowedGroups.has(key)) next.add(key)
+            else changed = true
+          }
+          return changed ? next : previous
+        })
+      }, [bridge.workspaces, bridge.statuses, bridge.ungroupedSessionIds, bridge.ungroupedArchived, bridge.subagents, bridge.sessionInfo])
 
       if (!bridge.open) return null
 
-      const toggleSelected = (key) => {
-        setSelectedKeys((previous) => {
+      const toggleSession = (sessionId) => {
+        setError(null)
+        setBusy(null)
+        setSelectedSessionIds((previous) => {
+          const next = new Set(previous)
+          if (next.has(sessionId)) next.delete(sessionId)
+          else next.add(sessionId)
+          return next
+        })
+      }
+      const toggleGroupSelection = (model) => {
+        const ids = model.sessions.map((session) => session.id)
+        if (ids.length === 0) return
+        setError(null)
+        setBusy(null)
+        setSelectedSessionIds((previous) => {
+          const next = new Set(previous)
+          const all = ids.every((id) => next.has(id))
+          for (const id of ids) {
+            if (all) next.delete(id)
+            else next.add(id)
+          }
+          return next
+        })
+      }
+      const toggleExpanded = (key) => {
+        setExpandedKeys((previous) => {
           const next = new Set(previous)
           if (next.has(key)) next.delete(key)
           else next.add(key)
@@ -1902,36 +2160,78 @@ window.__ModuleLoader__.load({
       const clearSelection = () => {
         setError(null)
         setBusy(null)
-        setSelectedKeys((previous) => (previous.size === 0 ? previous : new Set()))
+        setSelectedSessionIds((previous) => (previous.size === 0 ? previous : new Set()))
       }
       const toggleSelectAll = () => {
-        if (selectableModels.length === 0) return
+        if (sessions.length === 0) return
         setError(null)
         setBusy(null)
-        setSelectedKeys(allSelected ? new Set() : new Set(selectableModels.map((model) => model.key)))
+        setSelectedSessionIds(allSelected ? new Set() : new Set(sessions.map((session) => session.id)))
       }
+      const snapshotGroup = (model) => ({
+        key: model.key,
+        ungrouped: model.ungrouped,
+        workspaceId: model.workspaceId,
+        workspace: model.workspace,
+        title: model.title,
+        meta: model.meta,
+        count: model.count,
+        busy: model.busy,
+        archived: model.archived,
+        sessionIds: [...model.sessionIds],
+      })
+      const snapshotSession = (session) => ({
+        key: session.key,
+        id: session.id,
+        title: session.title,
+        workspaceId: session.workspaceId,
+        ungrouped: session.ungrouped,
+        groupKey: session.groupKey,
+        groupTitle: session.groupTitle,
+        memberIds: [...session.memberIds],
+        count: session.count,
+        busy: session.busy,
+        archived: session.archived,
+        meta: [
+          session.groupTitle,
+          session.count > 1 ? t('cleanupSessionHiddenTag', { n: session.count - 1 }) : '',
+        ].filter(Boolean).join(' · '),
+      })
       const openBatchConfirm = () => {
-        if (selectedModels.length === 0) return
+        if (selectedSessions.length === 0) return
+        const affectedGroups = allModels.filter((model) => model.sessions.some((session) => selectedSessionIds.has(session.id)))
+        const allGroupsComplete = affectedGroups.length > 0 &&
+          affectedGroups.every((model) => model.sessions.every((session) => selectedSessionIds.has(session.id)))
         setError(null)
         setBusy(null)
-        setTarget({ batch: true, targets: selectedModels.map((model) => ({ ...model })) })
+        setTarget({
+          batch: true,
+          allGroupsComplete,
+          groups: affectedGroups.map(snapshotGroup),
+          sessions: selectedSessions.map(snapshotSession),
+        })
       }
 
-      /**
-       * One group row in the reference-style list: selection checkbox, folder
-       * glyph, name and path, compact count pill, and a dedicated icon-only
-       * destructive action. Busy groups stay selectable; their confirmation
-       * explains the activity and offers a second, explicit stop step.
-       */
-      const renderGroupRow = ({ key, title, meta, count, busy, archived, selected, onToggle, onSelect }) => {
-        const blocked = working
-        const selectLabel = t('cleanupSelectAria', { title })
-        const actionLabel = t('cleanupActionAria', { title })
+      /** One selectable session under an expanded group. */
+      const renderSessionRow = (session, blocked) => {
+        const selected = selectedSessionIds.has(session.id)
+        const selectLabel = t('cleanupSessionSelectAria', { title: session.title })
+        const flags = []
+        if (session.archived) {
+          flags.push(h('span', { className: 'dsh-sd-flag', key: 'archived' }, t('cleanupSessionArchivedTag')))
+        }
+        if (session.count > 1) {
+          flags.push(h('span', { className: 'dsh-sd-flag', key: 'hidden' }, t('cleanupSessionHiddenTag', { n: session.count - 1 })))
+        }
+        if (session.busy > 0) {
+          flags.push(h('span', { className: 'dsh-sd-flag', 'data-tone': 'danger', key: 'busy' }, t('cleanupBusyTag', { n: session.busy })))
+        }
         return h('div', {
-          key,
-          className: 'dsh-sd-group',
-          'data-busy': busy > 0 ? 'true' : undefined,
+          key: session.key,
+          className: 'dsh-sd-session',
+          'data-session-id': session.id,
           'data-selected': selected ? 'true' : undefined,
+          'data-busy': session.busy > 0 ? 'true' : undefined,
         },
           h(SelectionCheckbox, {
             className: 'dsh-sd-row-check',
@@ -1939,80 +2239,137 @@ window.__ModuleLoader__.load({
             disabled: blocked,
             ariaLabel: selectLabel,
             title: selectLabel,
-            onChange: () => { if (!blocked) onToggle() },
+            onChange: () => { if (!blocked) toggleSession(session.id) },
           }),
-          h('span', { className: 'dsh-sd-group-icon' }, h(FolderIcon, { size: 22 })),
-          h('div', { className: 'dsh-sd-group-main' },
-            h('div', { className: 'dsh-sd-group-title-row' },
-              h('span', { className: 'dsh-sd-group-title', title }, title),
-              archived > 0
-                ? h('span', { className: 'dsh-sd-flag' }, t('cleanupArchivedTag', { m: archived }))
-                : null,
-              busy > 0
-                ? h('span', { className: 'dsh-sd-flag', 'data-tone': 'danger' }, t('cleanupBusyTag', { n: busy }))
-                : null,
-            ),
-            meta !== '' ? h('div', { className: 'dsh-sd-path', title: meta }, meta) : null,
+          h('span', { className: 'dsh-sd-session-icon', 'aria-hidden': 'true' }, h(MessageSquareIcon, { size: 17, strokeWidth: 1.7 })),
+          h('div', { className: 'dsh-sd-session-main' },
+            h('div', { className: 'dsh-sd-session-title', title: session.title }, session.title),
+            flags.length > 0 ? h('div', { className: 'dsh-sd-session-flags' }, flags) : null,
           ),
-          h('span', { className: 'dsh-sd-count-pill' }, t('cleanupCount', { n: count })),
-          h('button', {
-            type: 'button',
-            className: 'dsh-sd-icon-btn',
-            disabled: blocked,
-            title: actionLabel,
-            'aria-label': actionLabel,
-            onClick: () => {
-              if (blocked) return
-              setError(null)
-              onSelect()
-            },
-          }, h(TrashIcon, { size: 19, strokeWidth: 1.75 })),
         )
       }
 
-      const groupRows = allModels.map((model) => renderGroupRow({
-        key: model.key,
-        title: model.title,
-        meta: model.meta,
-        count: model.count,
-        busy: model.busy,
-        archived: model.archived,
-        selected: selectedModelKeys.has(model.key),
-        onToggle: () => {
-          setError(null)
-          setBusy(null)
-          toggleSelected(model.key)
+      /**
+       * One group block: disclosure chevron, group checkbox, folder glyph,
+       * name/path, count and the whole-group trash action. Expanded groups
+       * render their top-level sessions below, indented like a tree. Groups
+       * start collapsed; busy groups stay selectable.
+       */
+      const renderGroupRow = (model) => {
+        const { key, title, meta, count, busy, archived, sessions: groupSessions } = model
+        const blocked = working
+        const selectedInGroup = groupSessions.filter((session) => selectedSessionIds.has(session.id))
+        const allGroupSelected = groupSessions.length > 0 && selectedInGroup.length === groupSessions.length
+        const someGroupSelected = selectedInGroup.length > 0 && !allGroupSelected
+        const expanded = expandedKeys.has(key)
+        const listId = `dsh-sd-session-list-${String(key).replace(/[^A-Za-z0-9_-]/g, '_')}`
+        const selectLabel = t('cleanupSelectAria', { title })
+        const actionLabel = t('cleanupActionAria', { title })
+        const expandLabel = t(expanded ? 'cleanupCollapseAria' : 'cleanupExpandAria', { title })
+        return h('div', {
+          key,
+          className: 'dsh-sd-group-block',
+          'data-expanded': expanded ? 'true' : undefined,
         },
-        onSelect: () => {
-          setError(null)
-          setBusy(null)
-          setTarget(model.ungrouped === true
-            ? { ungrouped: true, title: model.title, sessionIds: model.sessionIds }
-            : model.workspace)
-        },
-      }))
+          h('div', {
+            className: 'dsh-sd-group',
+            'data-busy': busy > 0 ? 'true' : undefined,
+            'data-selected': selectedInGroup.length > 0 ? 'true' : undefined,
+          },
+            h('button', {
+              type: 'button',
+              className: 'dsh-sd-expander',
+              disabled: blocked,
+              title: expandLabel,
+              'aria-label': expandLabel,
+              'aria-expanded': expanded,
+              'aria-controls': listId,
+              onClick: () => { if (!blocked) toggleExpanded(key) },
+            }, h(ChevronIcon, { size: 16, strokeWidth: 1.9, expanded })),
+            h(SelectionCheckbox, {
+              className: 'dsh-sd-row-check',
+              checked: allGroupSelected,
+              indeterminate: someGroupSelected,
+              disabled: blocked,
+              ariaLabel: selectLabel,
+              title: selectLabel,
+              onChange: () => { if (!blocked) toggleGroupSelection(model) },
+            }),
+            h('span', { className: 'dsh-sd-group-icon' }, h(FolderIcon, { size: 22 })),
+            h('div', { className: 'dsh-sd-group-main' },
+              h('div', { className: 'dsh-sd-group-title-row' },
+                h('span', { className: 'dsh-sd-group-title', title }, title),
+                archived > 0
+                  ? h('span', { className: 'dsh-sd-flag' }, t('cleanupArchivedTag', { m: archived }))
+                  : null,
+                busy > 0
+                  ? h('span', { className: 'dsh-sd-flag', 'data-tone': 'danger' }, t('cleanupBusyTag', { n: busy }))
+                  : null,
+              ),
+              meta !== '' ? h('div', { className: 'dsh-sd-path', title: meta }, meta) : null,
+            ),
+            h('span', { className: 'dsh-sd-count-pill' }, t('cleanupCount', { n: count })),
+            h('button', {
+              type: 'button',
+              className: 'dsh-sd-icon-btn',
+              disabled: blocked,
+              title: actionLabel,
+              'aria-label': actionLabel,
+              onClick: () => {
+                if (blocked) return
+                setError(null)
+                setBusy(null)
+                setTarget(model.ungrouped === true
+                  ? { ungrouped: true, title: model.title, sessionIds: model.sessionIds, archived: model.archived }
+                  : { ...model.workspace, archived: model.archived })
+              },
+            }, h(TrashIcon, { size: 19, strokeWidth: 1.75 })),
+          ),
+          expanded
+            ? h('div', {
+              id: listId,
+              className: 'dsh-sd-session-list',
+              role: 'group',
+              'aria-label': t('cleanupSessionListAria', { title }),
+            }, groupSessions.map((session) => renderSessionRow(session, blocked)))
+            : null,
+        )
+      }
+
+      const groupRows = allModels.map((model) => renderGroupRow(model))
 
       const isBatch = target?.batch === true
-      const batchTargets = isBatch ? (target.targets ?? []) : []
+      const batchGroupMode = isBatch && target.allGroupsComplete === true
+      const batchGroups = isBatch ? (target.groups ?? []) : []
+      const batchSessions = isBatch ? (target.sessions ?? []) : []
+      const confirmItems = batchGroupMode ? batchGroups : batchSessions
       const confirmSessionCount = isBatch
-        ? batchTargets.reduce((count, item) => count + (item.sessionIds?.length ?? 0), 0)
+        ? (batchGroupMode
+          ? batchGroups.reduce((count, item) => count + (item.count ?? item.sessionIds?.length ?? 0), 0)
+          : batchSessions.reduce((count, item) => count + (item.count ?? item.memberIds?.length ?? 1), 0))
         : (target?.sessionIds?.length ?? 0)
       const targetName = target === null || isBatch ? '' : (target.title || target.path || target.workspaceId || '')
       const targetMeta = isBatch ? '' : target?.ungrouped === true ? t('cleanupUngroupedHint') : (target?.path ?? '')
       const confirmArchived = isBatch
-        ? batchTargets.reduce((count, item) => count + (item.archived ?? 0), 0)
-        : target?.ungrouped === true ? (bridge.ungroupedArchived ?? 0) : (target?.archived ?? 0)
+        ? (batchGroupMode
+          ? batchGroups.reduce((count, item) => count + (item.archived ?? 0), 0)
+          : batchSessions.reduce((count, item) => count + item.memberIds.filter(isArchivedMember).length, 0))
+        : (target?.archived ?? 0)
       const confirmHasRemovableGroup = isBatch
-        ? batchTargets.some((item) => item.ungrouped !== true)
+        ? (batchGroupMode && batchGroups.some((item) => item.ungrouped !== true))
         : target !== null && target.ungrouped !== true
       const confirmGuideLines = isBatch
-        ? (confirmHasRemovableGroup ? t('cleanupBatchButtonHints').split('\n') : [])
+        ? (batchGroupMode
+          ? (confirmHasRemovableGroup ? t('cleanupBatchButtonHints').split('\n') : [])
+          : [t('cleanupSessionsOnlyNote')])
         : (target !== null && target.ungrouped !== true ? t('cleanupButtonHints').split('\n') : [])
       const confirmTitle = isBatch
-        ? t('cleanupBatchConfirmTitle')
+        ? (batchGroupMode ? t('cleanupBatchConfirmTitle') : t('cleanupSessionsConfirmTitle'))
         : t('cleanupConfirmTitle', { title: targetName })
       const confirmDesc = isBatch
-        ? t('cleanupBatchConfirmDesc', { groups: batchTargets.length, sessions: confirmSessionCount })
+        ? (batchGroupMode
+          ? t('cleanupBatchConfirmDesc', { groups: batchGroups.length, sessions: confirmSessionCount })
+          : t('cleanupSessionsConfirmDesc', { sessions: confirmSessionCount }))
         : t('cleanupConfirmDesc', { n: confirmSessionCount })
       const confirmProgress = progress !== null && progress.total > 0
         ? Math.min(100, Math.max(0, Math.round((progress.done / progress.total) * 100)))
@@ -2041,9 +2398,9 @@ window.__ModuleLoader__.load({
               className: 'dsh-sd-select-all',
               checked: allSelected,
               indeterminate: someSelected,
-              disabled: selectableModels.length === 0,
-              ariaLabel: selectableModels.length === 0 ? t('cleanupSelectAllUnavailable') : t('cleanupSelectAllHint'),
-              title: selectableModels.length === 0 ? t('cleanupSelectAllUnavailable') : t('cleanupSelectAllHint'),
+              disabled: sessions.length === 0,
+              ariaLabel: sessions.length === 0 ? t('cleanupSelectAllUnavailable') : t('cleanupSelectAllHint'),
+              title: sessions.length === 0 ? t('cleanupSelectAllUnavailable') : t('cleanupSelectAllHint'),
               onChange: () => toggleSelectAll(),
             }, t('cleanupSelectAll')),
           ),
@@ -2058,7 +2415,7 @@ window.__ModuleLoader__.load({
             )
             : groupRows,
         ),
-        selectedModels.length > 0
+        selectedSessions.length > 0
           ? h('div', { className: 'dsh-sd-bulkbar', role: 'region', 'aria-label': t('cleanupSelectionAria') },
             h('div', { className: 'dsh-sd-bulk-summary' }, selectedSummaryParts),
             h('button', {
@@ -2071,7 +2428,7 @@ window.__ModuleLoader__.load({
               type: 'button',
               className: 'dsh-sd-btn dsh-sd-btn-danger',
               disabled: working,
-              title: t('cleanupBatchDeleteAria', { groups: selectedModels.length, sessions: selectedSessionCount }),
+              title: t('cleanupBatchDeleteAria', { groups: selectedGroups.length, sessions: selectedSessionCount }),
               onClick: openBatchConfirm,
             },
               h(TrashIcon, { size: 16, strokeWidth: 1.8 }),
@@ -2122,13 +2479,16 @@ window.__ModuleLoader__.load({
           ),
           isBatch
             ? h('div', { className: 'dsh-sd-batch-list', role: 'list' },
-              batchTargets.map((item) => h('div', { className: 'dsh-sd-target', key: item.key, role: 'listitem' },
-                h('span', { className: 'dsh-sd-target-icon' }, h(FolderIcon, { size: 20 })),
+              confirmItems.map((item) => h('div', { className: 'dsh-sd-target', key: item.key, role: 'listitem' },
+                h('span', { className: 'dsh-sd-target-icon' },
+                  batchGroupMode ? h(FolderIcon, { size: 20 }) : h(MessageSquareIcon, { size: 19, strokeWidth: 1.7 })),
                 h('div', { className: 'dsh-sd-target-main' },
                   h('div', { className: 'dsh-sd-target-title', title: item.title }, item.title),
                   item.meta !== '' ? h('div', { className: 'dsh-sd-target-meta', title: item.meta }, item.meta) : null,
                 ),
-                h('span', { className: 'dsh-sd-count-pill' }, t('cleanupCount', { n: item.count ?? item.sessionIds?.length ?? 0 })),
+                h('span', { className: 'dsh-sd-count-pill' }, t('cleanupCount', {
+                  n: batchGroupMode ? (item.count ?? item.sessionIds?.length ?? 0) : (item.count ?? item.memberIds?.length ?? 1),
+                })),
               )),
             )
             : h('div', { className: 'dsh-sd-target' },
@@ -2212,7 +2572,9 @@ window.__ModuleLoader__.load({
               ? h(React.Fragment, null, h('span', { className: 'dsh-sd-spinner' }), t('deleting'))
               : busy !== null
                 ? t('stopAndDelete')
-                : isBatch ? t('cleanupBatchConfirmAction') : t('cleanupConfirmAction')),
+                : isBatch
+                  ? (batchGroupMode ? t('cleanupBatchConfirmAction') : t('cleanupSessionsConfirmAction'))
+                  : t('cleanupConfirmAction')),
           ),
         ),
       )
@@ -2246,6 +2608,8 @@ window.__ModuleLoader__.load({
         mainSessionId,
         leaveDeletedConversation,
         bucketSessions,
+        buildSessionInfo,
+        buildSessionForest,
       },
       inject: ['slots', 'locale'],
       apply(ctx) {

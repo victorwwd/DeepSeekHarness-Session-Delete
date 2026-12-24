@@ -14,7 +14,7 @@ const exportsOf = registration.factory((name) => {
   if (name === 'react') return { createElement: () => null, Fragment: 'fragment' }
   throw new Error(`unexpected require ${name}`)
 })
-const { precheckBatch, batchStopIds, deleteSerially, shouldRemoveGroup, stillInCleanupScope, describeFailures, describeActivity, selectTopLevel, bucketSessions, leaveDeletedConversation } = exportsOf.__internals
+const { precheckBatch, batchStopIds, deleteSerially, shouldRemoveGroup, stillInCleanupScope, describeFailures, describeActivity, selectTopLevel, bucketSessions, leaveDeletedConversation, buildSessionInfo, buildSessionForest } = exportsOf.__internals
 
 const checks = []
 const check = (label, ok, detail) => {
@@ -134,6 +134,39 @@ check('client exposes the helpers and keeps inject/apply', typeof exportsOf.appl
   const ungrouped = { ungrouped: true, sessionIds: ['a'] }
   check('[8] an ungrouped session attached to a group is no longer in scope',
     stillInCleanupScope(ungrouped, [workspace('group', 'b')]) && !stillInCleanupScope(ungrouped, [workspace('group', 'a')]))
+}
+{
+  const lineage = new Map([
+    ['child', 'a'],
+    ['grandchild', 'child'],
+    ['side', 'a'],
+    ['orphan', 'missing-parent'],
+  ])
+  const forest = buildSessionForest(['a', 'child', 'side', 'grandchild', 'b', 'orphan', 'a', ''], lineage)
+  check('session forest lists top-level rows in membership order and ignores duplicates',
+    forest.roots.join(',') === 'a,b,orphan', JSON.stringify(forest.roots))
+  check('a top-level row owns its subagent subtree and side conversations',
+    forest.membersOf('a').slice().sort().join(',') === ['a', 'child', 'grandchild', 'side'].sort().join(','), JSON.stringify(forest.membersOf('a')))
+  check('a child whose parent is outside the group still becomes a standalone row',
+    forest.membersOf('orphan').join(',') === 'orphan' && buildSessionForest(['child'], new Map([['child', 'missing']])).roots[0] === 'child')
+  const cycle = buildSessionForest(['x', 'y'], new Map([['x', 'y'], ['y', 'x']]))
+  check('cyclic lineage never hangs and never invents a root', cycle.roots.length === 0 && cycle.membersOf('x').slice().sort().join(',') === 'x,y')
+}
+{
+  const info = buildSessionInfo({
+    'row-1': { id: 's1', displayTitle: '  Conversation one  ', title: 'Old title' },
+    'row-2': { id: 's2', title: ' Durable title ' },
+    'row-3': { id: 's3' },
+    'row-4': { displayTitle: '', title: '', origin: 'subagent' },
+    broken: null,
+  }, new Set(['s2']))
+  check('session info prefers the human display title and trims it',
+    info.s1?.title === 'Conversation one' && info.s1?.archived === false, JSON.stringify(info))
+  check('session info falls back to the durable title, then the row id or map key',
+    info.s2?.title === 'Durable title' && info.s2?.archived === true && info.s3?.title === 's3' && info['row-4']?.title === 'row-4')
+  const mapped = buildSessionInfo(new Map([['m1', { id: 's4', displayTitle: 'Mapped' }]]), undefined)
+  check('session info also reads Map-backed rows and tolerates a missing archive set',
+    mapped.s4?.title === 'Mapped' && mapped.s4?.archived === false)
 }
 {
   let current = 'other'

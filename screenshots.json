@@ -1,8 +1,10 @@
 [
-  "docs/demo.png",
-  "docs/demo-busy.png",
-  "docs/demo-confirm.png",
-  "docs/demo-cleanup.png",
-  "docs/demo-cleanup-confirm.png",
-  "docs/demo-cleanup-done.png"
+  "docs/hero.gif",
+  "docs/cleanup.gif",
+  "docs/01-session-menu.png",
+  "docs/02-delete-confirm.png",
+  "docs/03-stop-and-delete.png",
+  "docs/04-cleanup-groups.png",
+  "docs/05-cleanup-confirm.png",
+  "docs/06-cleanup-done.png"
 ]

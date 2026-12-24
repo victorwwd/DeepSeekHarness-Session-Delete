@@ -59,7 +59,7 @@ window.__ModuleLoader__.load({
         failed: '删除失败：{message}',
         cleanupFooter: '清理分组',
         cleanupTitle: '清理会话分组',
-        cleanupDesc: '选择一个分组，删除该分组下的全部会话。此操作不可恢复，运行中的会话会被整批拦下。',
+        cleanupDesc: '选择一个或多个分组，删除它们下面的全部会话。此操作不可恢复，运行中的会话可先停止再清理。',
         cleanupEmpty: '还没有可清理的分组',
         cleanupEmptyHint: '带有会话的分组会显示在这里。',
         cleanupCount: '{n} 个会话',
@@ -147,7 +147,7 @@ window.__ModuleLoader__.load({
         failed: 'Delete failed: {message}',
         cleanupFooter: 'Clean groups',
         cleanupTitle: 'Clean session groups',
-        cleanupDesc: 'Pick a group and delete every session it contains. This cannot be undone; a group containing a running session is blocked as a whole.',
+        cleanupDesc: 'Pick one or more groups and delete every session they contain. This cannot be undone; running sessions can be stopped before cleaning.',
         cleanupEmpty: 'No groups to clean yet',
         cleanupEmptyHint: 'Groups with sessions will appear here.',
         cleanupCount: '{n} sessions',
@@ -211,14 +211,13 @@ window.__ModuleLoader__.load({
     const STYLE_ID = 'dsh-session-clean-style'
 
     function ensureStyles() {
-      // Update in place on a hot re-apply: returning early on an existing
-      // <style> would leave an old stylesheet behind until a full page reload.
-      let style = document.getElementById(STYLE_ID)
-      if (style === null) {
-        style = document.createElement('style')
-        style.id = STYLE_ID
-        document.head.appendChild(style)
-      }
+      // A duplicate/concurrent apply reuses the owner's stylesheet and updates
+      // its text, but never claims the teardown — disposing the duplicate must
+      // leave the live owner untouched.
+      const existing = document.getElementById(STYLE_ID)
+      const owner = existing === null
+      const style = owner ? document.createElement('style') : existing
+      if (owner) style.id = STYLE_ID
       style.textContent = `
 .dsh-sd-overlay {
   position: fixed;
@@ -708,6 +707,9 @@ window.__ModuleLoader__.load({
   .dsh-sd-spinner { animation: none; }
 }
 `
+      if (!owner) return undefined
+      document.head.appendChild(style)
+      return () => style.remove()
     }
 
     /**
@@ -2211,14 +2213,8 @@ window.__ModuleLoader__.load({
       },
       inject: ['slots', 'locale'],
       apply(ctx) {
-        ensureStyles()
         const t = bindLocale(ctx)
-
-        // The stylesheet has to go away with the plugin (same contract the
-        // shipped checkers enforce on every dynamic client half).
-        ctx.effect(() => () => {
-          document.getElementById(STYLE_ID)?.remove()
-        })
+        ctx.effect(ensureStyles, 'dsh-session-clean: styles')
 
         ctx.slots.inject('sidebar.footer.action', () =>
           ctx.slots.register(

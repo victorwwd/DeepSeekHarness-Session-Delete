@@ -1253,6 +1253,8 @@ window.__ModuleLoader__.load({
       statuses: null,
       /** @type {string[]} sessions owned by no workspace (the "Ungrouped" bucket) */
       ungroupedSessionIds: [],
+      /** @type {Map<string, string | undefined>} child id → direct parent id in the sidebar list */
+      subagents: new Map(),
     }
     const cleanupBridgeListeners = new Set()
 
@@ -1263,13 +1265,37 @@ window.__ModuleLoader__.load({
     }
 
     function useCleanupBridge() {
-      const [value, setValue] = React.useState(cleanupBridge)
+      const [value, setValue] = React.useState(() => ({ ...cleanupBridge }))
       React.useEffect(() => {
         const listener = () => setValue({ ...cleanupBridge })
         cleanupBridgeListeners.add(listener)
         return () => cleanupBridgeListeners.delete(listener)
       }, [])
       return value
+    }
+
+    /**
+     * Classify the sidebar session rows. `byId` rows are keyed by session id
+     * and carry that id in `row.id` (not a row.sessionId field). Subagent and
+     * side-conversation rows never become "Ungrouped": they ride with the
+     * parent recorded in `parentId`. User forks and rewind rows are independent
+     * rows and stay in the normal grouping.
+     * @param {Map<string, object> | Record<string, object> | undefined | null} byId - live session rows.
+     * @param {Set<string>} owned - session ids already owned by a workspace.
+     * @returns {{ungrouped: string[], subagents: Map<string, string | undefined>}}
+     */
+    function bucketSessions(byId, owned) {
+      const entries = byId instanceof Map ? byId : Object.entries(byId ?? {})
+      const ungrouped = []
+      const subagents = new Map()
+      for (const [key, row] of entries) {
+        if (row === null || typeof row !== 'object') continue
+        const id = typeof row.id === 'string' && row.id !== '' ? row.id : key
+        if (typeof id !== 'string' || id === '') continue
+        if (row.origin === 'subagent' || row.origin === 'side') subagents.set(id, row.parentId)
+        else if (!owned.has(id)) ungrouped.push(id)
+      }
+      return { ungrouped, subagents }
     }
 
     /**
@@ -1286,24 +1312,19 @@ window.__ModuleLoader__.load({
         ? useSessions((state) => state?.byId)
         : undefined
       // Sessions owned by no workspace are what the sidebar shows as
-      // "Ungrouped"; subagent children never belong in that bucket.
+      // "Ungrouped"; subagent and side-conversation rows never belong there.
       const owned = new Set()
       for (const workspace of workspaces) for (const id of workspace?.sessionIds ?? []) owned.add(id)
-      const ungroupedSessionIds = Object.values(summaries ?? {})
-        .filter((summary) => summary !== null && typeof summary === 'object' &&
-          summary.origin !== 'subagent' && owned.has(summary.sessionId) === false)
-        .map((summary) => summary.sessionId)
+      const { ungrouped: ungroupedSessionIds, subagents } = bucketSessions(summaries, owned)
       /** @param {string} sessionId - id to classify. @returns {boolean} hidden inside a workspace row. */
       const isArchived = (sessionId) => archivedSet.has(sessionId)
-      /** @param {string} sessionId - id to classify. @returns {boolean} a subagent child, not a user row. */
-      const isSubagent = (sessionId) => summaries?.[sessionId]?.origin === 'subagent'
       /** @param {string[]} sessionIds - a group's members. @returns {{visible: number, archived: number}} */
       const splitCount = (sessionIds) => {
         let visible = 0
         let archived = 0
         for (const sessionId of sessionIds) {
           if (isArchived(sessionId)) archived += 1
-          else if (isSubagent(sessionId)) archived += 1
+          else if (subagents.has(sessionId)) archived += 1
           else visible += 1
         }
         return { visible, archived }
@@ -1315,6 +1336,7 @@ window.__ModuleLoader__.load({
       // Publish the live view for the overlay panel (it has no hooks).
       React.useEffect(() => {
         publishCleanup({
+          subagents,
           workspaces: workspaces.map((workspace) => {
             const sessionIds = [...(workspace.sessionIds ?? [])]
             return {
@@ -1330,7 +1352,7 @@ window.__ModuleLoader__.load({
           ungroupedVisible: ungroupedSplit.visible,
           ungroupedArchived: ungroupedSplit.archived,
         })
-      }, [workspaces, statuses, summaries])
+      }, [workspaces, archivedSessionIds, statuses, summaries])
 
       if (total === 0) return null
       return h('button', {

@@ -35,7 +35,7 @@ window.__ModuleLoader__.load({
         menuBusy: '会话运行中，无法删除',
         confirmTitle: '删除此会话？',
         confirmDesc: '将永久删除「{title}」的对话记录与本地数据，删除后无法恢复。',
-        confirmNote: '运行中的会话删不了（菜单会置灰）。\n删掉你正在看的会话也可以，界面会自动切到同工作区的新会话。\n万一删不彻底，会先隐藏并直接告诉你。',
+        confirmNote: '运行中的会话无法删除，对应菜单项会置灰。\n删除当前正在查看的会话后，会自动切到同工作区的新会话。\n若暂时无法彻底移除，会先隐藏并立即告知你。',
         confirmBusy: '会话仍有进行中的工作，无法删除。',
         confirmAction: '永久删除',
         cancel: '取消',
@@ -46,21 +46,31 @@ window.__ModuleLoader__.load({
         failed: '删除失败：{message}',
         cleanupFooter: '清理分组',
         cleanupTitle: '清理会话分组',
-        cleanupDesc: '选择一个分组，删除它下面的全部会话。此操作不可恢复，运行中的会话会被整批拦下。',
-        cleanupEmpty: '还没有任何带会话的分组',
+        cleanupDesc: '选择一个分组，删除该分组下的全部会话。此操作不可恢复，运行中的会话会被整批拦下。',
+        cleanupEmpty: '还没有可清理的分组',
+        cleanupEmptyHint: '带有会话的分组会显示在这里。',
         cleanupCount: '{n} 个会话',
         cleanupCountTotal: '共 {n} 个会话',
         cleanupBusyTag: '{n} 个运行中',
+        cleanupBusyHint: '包含 {n} 个运行中的会话，等它们结束后再清理',
         cleanupAction: '清空',
+        cleanupActionAria: '清空「{title}」的会话',
+        cleanupSummary: '共有 {groups} 个分组，{sessions} 个会话',
+        cleanupLearnMore: '了解更多',
+        cleanupLearnMoreHref: 'https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/blob/main/README.zh.md',
         cleanupConfirmTitle: '清空「{title}」的全部会话？',
         cleanupConfirmDesc: '将永久删除该分组下的 {n} 个会话及其本地数据，删除后无法恢复。',
         cleanupBusyBlocked: '有 {n} 个会话正在运行，已整批取消：请等它们结束再来',
         cleanupWorking: '正在删除 {done}/{total}…',
         cleanupDone: '已删除 {n} 个会话',
         cleanupPartial: '已删除 {n} 个，失败 {m} 个',
+        cleanupPartialNote: '已删除 {n} 个会话，失败 {m} 个。剩余会话仍在列表中，可稍后重试。',
+        cleanupRemovePartial: '已删除 {n} 个会话，仍有 {m} 个失败；分组没有移除，剩余会话仍在列表中。',
         cleanupClose: '关闭',
+        cleanupBack: '返回',
+        cleanupConfirmAction: '仅清空会话',
         cleanupActionRemove: '清空并移除分组',
-        cleanupButtonHints: '「永久删除」：只删会话，分组保留\n「清空并移除分组」：会话和分组一起删',
+        cleanupButtonHints: '「仅清空会话」：删除全部会话，保留分组\n「清空并移除分组」：会话和分组一起删除',
         cleanupRemoveDone: '已清空并移除「{title}」',
         cleanupRemoveUnavailable: '当前 DSH 版本不支持移除分组，会话已清空。',
         cleanupUngrouped: '未分组',
@@ -73,7 +83,7 @@ window.__ModuleLoader__.load({
         menuBusy: 'Session is running; deletion unavailable',
         confirmTitle: 'Delete this session?',
         confirmDesc: 'This permanently deletes “{title}” — its chat history and local data. It cannot be undone.',
-        confirmNote: 'A running session cannot be deleted (its menu row greys out).\nDeleting the session you are viewing is fine: the view moves to a fresh session in the same workspace.\nIf a full delete is not possible, it is hidden and you are told right away.',
+        confirmNote: 'A running session cannot be deleted; its menu row is disabled.\nDeleting the session you are viewing moves the view to a fresh session in the same workspace.\nIf a full delete is not possible, the session is hidden and you are told immediately.',
         confirmBusy: 'The session still has work in progress and cannot be deleted.',
         confirmAction: 'Delete permanently',
         cancel: 'Cancel',
@@ -82,27 +92,37 @@ window.__ModuleLoader__.load({
         doneUnloaded: 'Session deleted: the data is gone and it will not come back in the list',
         doneLive: 'The data is deleted, but the session itself could not be fully removed this time: it is hidden for now (visible under “show archived”) and disappears for good after a DSH restart',
         failed: 'Delete failed: {message}',
-        cleanupFooter: 'Clean workspace',
-        cleanupTitle: 'Clean a workspace',
-        cleanupDesc: 'Pick a workspace and delete every session it owns. This cannot be undone; a batch containing any running session is refused as a whole.',
-        cleanupEmpty: 'No workspace has any session yet',
+        cleanupFooter: 'Clean groups',
+        cleanupTitle: 'Clean session groups',
+        cleanupDesc: 'Pick a group and delete every session it contains. This cannot be undone; a group containing a running session is blocked as a whole.',
+        cleanupEmpty: 'No groups to clean yet',
+        cleanupEmptyHint: 'Groups with sessions will appear here.',
         cleanupCount: '{n} sessions',
         cleanupCountTotal: '{n} sessions in total',
         cleanupBusyTag: '{n} running',
+        cleanupBusyHint: '{n} running — clean this group once they finish',
         cleanupAction: 'Clean',
+        cleanupActionAria: 'Clean sessions in “{title}”',
+        cleanupSummary: '{groups} groups, {sessions} sessions in total',
+        cleanupLearnMore: 'Learn more',
+        cleanupLearnMoreHref: 'https://github.com/Ansellwan/DeepSeekHarness-Session-Delete#readme',
         cleanupConfirmTitle: 'Delete every session in “{title}”?',
-        cleanupConfirmDesc: 'This permanently deletes the {n} session(s) in that workspace and their local data. It cannot be undone.',
+        cleanupConfirmDesc: 'This permanently deletes the {n} session(s) in that group and their local data. It cannot be undone.',
         cleanupBusyBlocked: '{n} session(s) are running, so the whole batch was cancelled — try again once they finish',
         cleanupWorking: 'Deleting {done}/{total}…',
         cleanupDone: 'Deleted {n} session(s)',
         cleanupPartial: 'Deleted {n}, {m} failed',
+        cleanupPartialNote: 'Deleted {n} session(s); {m} failed. The remaining sessions are still listed and can be retried.',
+        cleanupRemovePartial: 'Deleted {n} session(s); {m} failed. The group was not removed, and the remaining sessions are still listed.',
         cleanupClose: 'Close',
+        cleanupBack: 'Back',
+        cleanupConfirmAction: 'Sessions only',
         cleanupActionRemove: 'Clean and remove group',
-        cleanupButtonHints: '“Delete permanently”: sessions only, the group stays.\n“Clean and remove group”: sessions and the group go together.',
+        cleanupButtonHints: '“Sessions only”: delete every session and keep the group.\n“Clean and remove group”: delete the sessions and the group together.',
         cleanupRemoveDone: 'Cleaned and removed “{title}”',
         cleanupRemoveUnavailable: 'This DSH build cannot unregister a workspace; the sessions were cleaned.',
         cleanupUngrouped: 'Ungrouped',
-        cleanupUngroupedHint: 'Sessions no workspace owns (left by a deleted group, or started without one)',
+        cleanupUngroupedHint: 'Sessions no group owns (left by a deleted group, or started without one)',
         cleanupArchivedTag: '{m} hidden',
         cleanupArchivedNote: 'This also deletes {m} entry(ies) the default view hides (archived / subagent etc.).',
       },
@@ -111,46 +131,435 @@ window.__ModuleLoader__.load({
     const STYLE_ID = 'dsh-session-clean-style'
 
     function ensureStyles() {
-      if (document.getElementById(STYLE_ID)) return
-      const style = document.createElement('style')
-      style.id = STYLE_ID
+      // Update in place on a hot re-apply: returning early on an existing
+      // <style> would leave an old stylesheet behind until a full page reload.
+      let style = document.getElementById(STYLE_ID)
+      if (style === null) {
+        style = document.createElement('style')
+        style.id = STYLE_ID
+        document.head.appendChild(style)
+      }
       style.textContent = `
-.dsh-sd-overlay { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.45); }
-.dsh-sd-dialog { width: min(440px, calc(100vw - 48px)); border-radius: 12px; border: .5px solid var(--dsw-alias-border-l2, #333); background: var(--dsw-alias-bg-layer-2, #1f1f1f); color: var(--dsw-alias-label-primary, #eee); padding: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.4); }
-.dsh-sd-menu-item { appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%; min-height: 34px; margin: 0; padding: 6px 8px; border: 0; border-radius: var(--dsw-radius-md, 8px); background: transparent; color: var(--dsw-alias-label-primary, #eee); font: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; }
-.dsh-sd-menu-item[data-danger="true"] { color: var(--dsw-alias-state-error-primary, #f85149); }
-.dsh-sd-menu-item:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--dsw-alias-interactive-bg-hover, rgba(255,255,255,.06)); }
-.dsh-sd-menu-item[data-danger="true"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--dsw-alias-interactive-bg-hover-danger, rgba(248,81,73,.12)); }
-.dsh-sd-menu-item:focus-visible:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(255,255,255,.06)); outline: none; }
-.dsh-sd-menu-item[data-danger="true"]:focus-visible:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover-danger, rgba(248,81,73,.12)); }
+.dsh-sd-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: max(24px, var(--dsh-frame-overlay-top, 24px)) 24px;
+  background: var(--dsw-alias-bg-mask-1);
+  animation: dsh-sd-fade-in 160ms var(--ds-ease-in-out);
+}
+.dsh-sd-dialog {
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family);
+  box-shadow: var(--dsw-elevation-prominent), var(--dsw-shadow-lv3);
+  overflow: hidden;
+  animation: dsh-sd-dialog-in 180ms var(--ds-ease-in-out);
+}
+.dsh-sd-dialog:focus { outline: none; }
+.dsh-sd-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, calc(100vw - 40px));
+  max-height: min(86vh, 720px);
+  max-height: min(calc(100dvh - 48px), 720px);
+}
+.dsh-sd-panel-head { flex: none; padding: 26px 32px 16px; }
+.dsh-sd-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.dsh-sd-title-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; color: var(--dsw-alias-state-business-primary); }
+.dsh-sd-title { margin: 0; min-width: 0; font-size: 24px; line-height: 34px; font-weight: 600; letter-spacing: -.2px; color: var(--dsw-alias-label-primary); }
+.dsh-sd-desc { margin: 10px 0 0; font-size: 14px; line-height: 22px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.dsh-sd-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: var(--dsw-radius-md);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 11%, var(--dsw-alias-bg-layer-2));
+  color: var(--dsw-alias-label-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+.dsh-sd-summary-icon { display: inline-flex; flex: none; align-items: center; color: var(--dsw-alias-state-business-primary); }
+.dsh-sd-summary strong { color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 82%, var(--dsw-alias-label-primary)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dsh-sd-groups {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 0 32px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dsh-sd-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 9px 12px 9px 16px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+@media (hover: hover) {
+  .dsh-sd-group:hover {
+    border-color: var(--dsw-alias-border-l3);
+    background: var(--dsw-alias-card-fill-hover);
+    box-shadow: var(--dsw-shadow-lv1);
+  }
+}
+.dsh-sd-group-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; color: var(--dsw-alias-label-secondary); }
+.dsh-sd-group-main { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.dsh-sd-group-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dsh-sd-group-title { min-width: 0; overflow: hidden; color: var(--dsw-alias-label-primary); font-size: 15px; font-weight: 600; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-sd-flag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--dsw-alias-state-warn-tertiary);
+  color: color-mix(in srgb, var(--dsw-alias-state-warn-label) 70%, var(--dsw-alias-label-primary));
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.dsh-sd-flag[data-tone="danger"] {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, var(--dsw-alias-bg-layer-2));
+  color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 80%, var(--dsw-alias-label-primary));
+}
+.dsh-sd-path { min-width: 0; overflow: hidden; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-sd-count-pill {
+  flex: none;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, var(--dsw-alias-bg-layer-2));
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dsh-sd-icon-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 40px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+@media (hover: hover) {
+  .dsh-sd-icon-btn:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 34%, var(--dsw-alias-border-l2));
+    background: var(--dsw-alias-interactive-bg-hover-danger);
+    color: var(--dsw-alias-state-error-primary);
+  }
+}
+.dsh-sd-icon-btn:active:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
+.dsh-sd-icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+.dsh-sd-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  min-width: 88px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 18px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-family: var(--dsw-font-family);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+@media (hover: hover) {
+  .dsh-sd-btn:hover:not(:disabled) {
+    border-color: var(--dsw-alias-border-l4);
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+.dsh-sd-btn:active:not(:disabled) { background: var(--dsw-alias-interactive-bg-active); }
+.dsh-sd-btn:disabled { opacity: .5; cursor: not-allowed; }
+.dsh-sd-btn-quiet { min-width: auto; padding: 0 12px; border-color: transparent; background: transparent; color: var(--dsw-alias-label-secondary); }
+.dsh-sd-btn-danger {
+  border-color: var(--dsw-alias-state-error-primary);
+  background: var(--dsw-alias-state-error-primary);
+  color: var(--dsw-alias-label-primary-foreground);
+}
+@media (hover: hover) {
+  .dsh-sd-btn-danger:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 88%, var(--dsw-alias-label-primary));
+    background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 88%, var(--dsw-alias-label-primary));
+  }
+}
+.dsh-sd-btn-danger-outline {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 30%, var(--dsw-alias-border-l2));
+  background: transparent;
+  color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 85%, var(--dsw-alias-label-primary));
+}
+@media (hover: hover) {
+  .dsh-sd-btn-danger-outline:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, var(--dsw-alias-border-l2));
+    background: var(--dsw-alias-interactive-bg-hover-danger);
+  }
+}
+.dsh-sd-btn:focus-visible, .dsh-sd-icon-btn:focus-visible, .dsh-sd-learn:focus-visible, .dsh-sd-foot:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: 2px;
+}
+.dsh-sd-panel-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 14px 32px 16px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+}
+.dsh-sd-learn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 2px;
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-link);
+  font-size: 13.5px;
+  line-height: 22px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dsh-sd-learn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dsh-sd-learn-icon { display: inline-flex; align-items: center; color: var(--dsw-alias-label-tertiary); }
+.dsh-sd-confirm { width: min(560px, calc(100vw - 40px)); max-height: min(calc(100dvh - 48px), 680px); }
+.dsh-sd-confirm-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 26px 30px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dsh-sd-confirm-head { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+.dsh-sd-confirm-heading { flex: 1; min-width: 0; }
+.dsh-sd-panel-head > .dsh-sd-alert { margin-top: 12px; }
+.dsh-sd-danger-tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, var(--dsw-alias-bg-layer-2));
+  color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 80%, var(--dsw-alias-label-primary));
+}
+.dsh-sd-confirm-title { margin: 0; min-width: 0; color: var(--dsw-alias-label-primary); font-size: 20px; font-weight: 600; line-height: 28px; overflow-wrap: anywhere; }
+.dsh-sd-confirm-desc { margin: 6px 0 0; color: var(--dsw-alias-label-secondary); font-size: 14px; line-height: 22px; overflow-wrap: anywhere; }
+.dsh-sd-target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+}
+.dsh-sd-target-icon { display: inline-flex; flex: none; align-items: center; color: var(--dsw-alias-label-secondary); }
+.dsh-sd-target-main { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.dsh-sd-target-title { overflow: hidden; color: var(--dsw-alias-label-primary); font-size: 15px; font-weight: 600; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-sd-target-meta { overflow: hidden; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-sd-note-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--dsw-radius-md);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 6%, var(--dsw-alias-bg-layer-2));
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+.dsh-sd-note-box[data-tone="warn"] { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 9%, var(--dsw-alias-bg-layer-2)); }
+.dsh-sd-note-icon { display: inline-flex; flex: none; align-items: center; margin-top: 1px; color: var(--dsw-alias-state-business-primary); }
+.dsh-sd-note-box[data-tone="warn"] .dsh-sd-note-icon { color: color-mix(in srgb, var(--dsw-alias-state-warn-label) 70%, var(--dsw-alias-label-primary)); }
+.dsh-sd-bullets { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.dsh-sd-bullets li { position: relative; padding-left: 12px; overflow-wrap: anywhere; }
+.dsh-sd-bullets li::before { content: ''; position: absolute; top: 8px; left: 0; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .55; }
+.dsh-sd-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 13px;
+  border-radius: var(--dsw-radius-md);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, var(--dsw-alias-bg-layer-2));
+  color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 80%, var(--dsw-alias-label-primary));
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.dsh-sd-alert-icon { display: inline-flex; flex: none; align-items: center; margin-top: 1px; }
+.dsh-sd-progress { display: flex; flex-direction: column; gap: 8px; }
+.dsh-sd-progress-head { display: flex; align-items: center; gap: 8px; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; }
+.dsh-sd-progress-track { height: 6px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, var(--dsw-alias-bg-layer-2)); }
+.dsh-sd-progress-fill { height: 100%; border-radius: inherit; background: var(--dsw-alias-state-business-primary); transition: width 180ms ease; }
+.dsh-sd-spinner {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: dsh-sd-spin 720ms linear infinite;
+}
+.dsh-sd-confirm-footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+}
+.dsh-sd-footer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
+.dsh-sd-empty { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 34px 20px 42px; text-align: center; }
+.dsh-sd-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, var(--dsw-alias-bg-layer-2));
+  color: var(--dsw-alias-label-tertiary);
+}
+.dsh-sd-empty-title { margin: 0; color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 600; line-height: 22px; }
+.dsh-sd-empty-hint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; }
+.dsh-sd-toast {
+  position: fixed;
+  top: 40px;
+  left: 50%;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(640px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 12px 18px;
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-toast-bg);
+  color: var(--dsw-alias-toast-label);
+  font-family: var(--dsw-font-family);
+  font-size: 14px;
+  line-height: 22px;
+  box-shadow: var(--dsw-shadow-lv3);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: dsh-sd-toast-in 180ms var(--ds-ease-in-out);
+}
+.dsh-sd-toast-icon { display: inline-flex; flex: none; align-items: center; color: var(--dsw-alias-state-success-primary); }
+.dsh-sd-toast[data-ok="false"] .dsh-sd-toast-icon { color: var(--dsw-alias-state-warn-secondary); }
+.dsh-sd-toast-text { min-width: 0; }
+.dsh-sd-foot {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-family: var(--dsw-font-family);
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.dsh-sd-foot-icon { display: inline-flex; align-items: center; color: var(--dsw-alias-state-business-primary); }
+@media (hover: hover) {
+  .dsh-sd-foot:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+}
+.dsh-sd-menu-item { appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%; min-height: 34px; margin: 0; padding: 6px 8px; border: 0; border-radius: var(--dsw-radius-md); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; }
+.dsh-sd-menu-item[data-danger="true"] { color: var(--dsw-alias-state-error-primary); }
+.dsh-sd-menu-item:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--dsw-alias-interactive-bg-hover); }
+.dsh-sd-menu-item[data-danger="true"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--dsw-alias-interactive-bg-hover-danger); }
+.dsh-sd-menu-item:focus-visible:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+.dsh-sd-menu-item[data-danger="true"]:focus-visible:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover-danger); }
 .dsh-sd-menu-item[aria-disabled="true"], .dsh-sd-menu-item:disabled { opacity: .4; cursor: not-allowed; }
-.dsh-sd-menu-item-icon { display: inline-flex; flex: none; width: 14px; height: 14px; align-items: center; justify-content: center; color: inherit; }
-.dsh-sd-menu-item-icon svg { width: 14px; height: 14px; }
+.dsh-sd-menu-item-icon { display: inline-flex; flex: none; width: 16px; height: 16px; align-items: center; justify-content: center; color: inherit; }
 .dsh-sd-menu-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dsh-sd-title { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
-.dsh-sd-desc { margin: 0 0 14px; font-size: 15.5px; line-height: 23px; color: var(--dsw-alias-label-secondary, #aaa); word-break: break-all; }
-.dsh-sd-note { margin: -6px 0 14px; font-size: 15px; line-height: 21px; color: var(--dsw-alias-label-secondary, #999); white-space: pre-line; }
-.dsh-sd-warn { margin: 0 0 14px; font-size: 15.5px; color: var(--dsw-alias-state-error-primary, #f85149); }
-.dsh-sd-footer { display: flex; justify-content: flex-end; gap: 8px; }
-.dsh-sd-btn { padding: 7px 16px; border-radius: 8px; border: .5px solid var(--dsw-alias-border-l2, #444); background: transparent; color: inherit; font: inherit; font-size: 15.5px; cursor: pointer; }
-.dsh-sd-btn:disabled { opacity: .55; cursor: default; }
-.dsh-sd-btn[data-danger="true"] { border-color: transparent; background: var(--dsw-alias-state-error-primary, #d1242f); color: #fff; }
-.dsh-sd-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 10000; padding: 10px 18px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2, #1f1f1f); border: .5px solid var(--dsw-alias-border-l2, #333); color: var(--dsw-alias-label-primary, #eee); font-size: 15.5px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
-.dsh-sd-toast[data-ok="false"] { color: var(--dsw-alias-state-error-primary, #f85149); }
-.dsh-sd-foot { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--dsw-alias-label-secondary, #bbb); font: inherit; font-size: 14.5px; cursor: pointer; }
-.dsh-sd-foot:hover { background: var(--dsw-alias-bg-layer-1, #2a2a2a); color: var(--dsw-alias-label-primary, #eee); }
-.dsh-sd-panel { width: min(520px, calc(100vw - 48px)); max-height: min(70vh, 560px); display: flex; flex-direction: column; }
-.dsh-sd-groups { overflow: auto; margin: 4px 0 12px; border-top: .5px solid var(--dsw-alias-border-l2, #333); }
-.dsh-sd-group { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: .5px solid var(--dsw-alias-border-l2, #2c2c2c); }
-.dsh-sd-group-main { min-width: 0; flex: 1; }
-.dsh-sd-group-title { font-size: 16px; color: var(--dsw-alias-label-primary, #eee); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dsh-sd-group-meta { font-size: 14.5px; color: var(--dsw-alias-label-secondary, #999); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dsh-sd-count { font-size: 15px; color: var(--dsw-alias-label-secondary, #aaa); white-space: nowrap; }
-.dsh-sd-mini { padding: 5px 12px; border-radius: 7px; border: .5px solid var(--dsw-alias-border-l2, #444); background: transparent; color: var(--dsw-alias-state-error-primary, #f85149); font: inherit; font-size: 15px; cursor: pointer; white-space: nowrap; }
-.dsh-sd-mini:disabled { opacity: .45; cursor: default; color: var(--dsw-alias-label-secondary, #888); }
-.dsh-sd-empty { padding: 14px 2px; color: var(--dsw-alias-label-secondary, #999); font-size: 15.5px; }
+@keyframes dsh-sd-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dsh-sd-dialog-in { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes dsh-sd-toast-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes dsh-sd-spin { to { transform: rotate(360deg); } }
+@media (max-width: 640px) {
+  .dsh-sd-overlay { padding: 16px; }
+  .dsh-sd-panel { width: 100%; max-height: calc(100dvh - 32px); }
+  .dsh-sd-panel-head { padding: 22px 20px 14px; }
+  .dsh-sd-groups { padding: 0 20px 8px; }
+  .dsh-sd-panel-footer { padding: 14px 20px 16px; }
+  .dsh-sd-title { font-size: 21px; line-height: 30px; }
+  .dsh-sd-group { gap: 10px; padding: 10px 10px 10px 13px; }
+  .dsh-sd-count-pill { padding: 5px 10px; font-size: 12px; }
+  .dsh-sd-confirm { width: 100%; }
+  .dsh-sd-confirm-body { padding: 24px 20px 20px; }
+  .dsh-sd-confirm-footer { padding: 14px 20px 16px; }
+  .dsh-sd-footer-actions { width: 100%; margin-left: 0; }
+  .dsh-sd-footer-actions .dsh-sd-btn { flex: 1; }
+}
+@media (max-width: 480px) {
+  .dsh-sd-path { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsh-sd-overlay, .dsh-sd-dialog, .dsh-sd-toast { animation: none; }
+  .dsh-sd-group, .dsh-sd-icon-btn, .dsh-sd-btn, .dsh-sd-foot, .dsh-sd-progress-fill { transition: none; }
+  .dsh-sd-spinner { animation: none; }
+}
 `
-      document.head.appendChild(style)
     }
 
     /**
@@ -182,7 +591,7 @@ window.__ModuleLoader__.load({
      * ------------------------------------------------------------------ */
 
     /**
-     * @typedef {{ sessionId: string, displayTitle: string, workspaceId?: string, wasOpen: boolean }} DeleteRequest
+     * @typedef {{ sessionId: string, displayTitle: string, workspaceId?: string, workspacePath?: string, wasOpen: boolean }} DeleteRequest
      */
 
     /** @type {DeleteRequest | null} */
@@ -196,7 +605,7 @@ window.__ModuleLoader__.load({
      * read on the way in, not after.
      * @param {string} sessionId - the session to delete.
      * @param {string} displayTitle - row title for the dialog.
-     * @param {{ workspaceId?: string, wasOpen: boolean }} capture - pre-delete facts.
+     * @param {{ workspaceId?: string, workspacePath?: string, wasOpen: boolean }} capture - pre-delete facts.
      */
     function requestDelete(sessionId, displayTitle, capture) {
       pendingRequest = { sessionId, displayTitle, ...capture }
@@ -218,25 +627,242 @@ window.__ModuleLoader__.load({
       return request
     }
 
+    /* One toast for the whole plugin: both overlays used to own an identical
+       fixed toast, so a fast single-delete followed by a group cleanup could
+       render two messages directly on top of each other. The always-mounted
+       delete overlay now renders the single shared message and clears its
+       timer with the plugin context. */
+    let currentToast = null
+    const toastListeners = new Set()
+
+    /** @param {{ message: string, ok: boolean }} toast - latest result to announce. */
+    function showToast(toast) {
+      currentToast = toast
+      for (const listener of toastListeners) listener()
+    }
+
+    function useSharedToast() {
+      const [toast, setToast] = React.useState(currentToast)
+      React.useEffect(() => {
+        const listener = () => setToast(currentToast)
+        toastListeners.add(listener)
+        return () => toastListeners.delete(listener)
+      }, [])
+      React.useEffect(() => {
+        if (toast === null) return undefined
+        const timer = window.setTimeout(() => {
+          if (currentToast !== toast) return
+          currentToast = null
+          for (const listener of toastListeners) listener()
+        }, 3600)
+        return () => window.clearTimeout(timer)
+      }, [toast])
+      return toast
+    }
+
     /**
-     * The native menu row's trash glyph, copied from the shipped
-     * `trash-outline` artwork. Menu icons are line icons: a filled glyph here
-     * would sit visibly heavier than pin / rename / fork / archive.
-     * @returns the 16px-viewBox outline glyph.
+     * Shared 24px line-icon canvas. The new dialog language uses rounded,
+     * open strokes throughout, so every glyph on the surface inherits the same
+     * optical weight and keeps using `currentColor` for theme transitions.
+     * @param {{ size?: number, strokeWidth?: number, children?: any }} props - svg dimensions and geometry.
      */
-    function TrashIcon() {
+    function SvgBase({ size = 20, strokeWidth = 1.8, children }) {
       return h('svg', {
-        width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none',
-        stroke: 'currentColor', strokeWidth: 1,
-        'aria-hidden': true,
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+        focusable: 'false',
+        style: { flex: 'none' },
+      }, children)
+    }
+
+    function TrashIcon({ size = 20, strokeWidth = 1.8 }) {
+      return h(SvgBase, { size, strokeWidth },
+        h('path', { d: 'M4 7h16' }),
+        h('path', { d: 'M9 7V4.8A1.8 1.8 0 0 1 10.8 3h2.4A1.8 1.8 0 0 1 15 4.8V7' }),
+        h('path', { d: 'M6.4 7l.78 12.08A2 2 0 0 0 9.18 21h5.64a2 2 0 0 0 2-1.92L17.6 7' }),
+        h('path', { d: 'M9 11v6' }),
+        h('path', { d: 'M12 11v6' }),
+        h('path', { d: 'M15 11v6' }),
+      )
+    }
+
+    function FolderIcon({ size = 22, strokeWidth = 1.7 }) {
+      return h(SvgBase, { size, strokeWidth },
+        h('path', { d: 'M3 7.5A2.5 2.5 0 0 1 5.5 5h3.7a2 2 0 0 1 1.5.68L12.1 7h5.4A2.5 2.5 0 0 1 20 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-12A2.5 2.5 0 0 1 3 16.5z' }),
+      )
+    }
+
+    function MessageSquareIcon({ size = 22, strokeWidth = 1.7 }) {
+      return h(SvgBase, { size, strokeWidth },
+        h('path', { d: 'M21 11.5a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v4.5a3 3 0 0 0 3 3h2.5v3l4-3H18a3 3 0 0 0 3-3z' }),
+        h('path', { d: 'M8 11h8' }),
+        h('path', { d: 'M8 14h5' }),
+      )
+    }
+
+    function InfoIcon({ size = 19 }) {
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        'aria-hidden': 'true',
+        focusable: 'false',
         style: { flex: 'none' },
       },
-        h('path', { d: 'M1.28149 3.88831H14.7187' }),
-        h('path', { d: 'M5.41602 3.88833V2.47962C5.41602 2.29282 5.52492 2.11366 5.71876 1.98157C5.9126 1.84948 6.17551 1.77527 6.44964 1.77527H9.55053C9.82466 1.77527 10.0876 1.84948 10.2814 1.98157C10.4753 2.11366 10.5842 2.29282 10.5842 2.47962V3.88833' }),
-        h('path', { d: 'M2.57349 3.88831L3.19366 13.2943C3.21937 13.5502 3.33952 13.7872 3.53065 13.9593C3.72178 14.1313 3.97016 14.2259 4.22729 14.2246H11.7728C12.0299 14.2259 12.2783 14.1313 12.4694 13.9593C12.6605 13.7872 12.7807 13.5502 12.8064 13.2943L13.4266 3.88831' }),
-        h('path', { d: 'M6.44946 6.98926V11.1238' }),
-        h('path', { d: 'M9.55054 6.98926V11.1238' }),
+        h('circle', { cx: 12, cy: 12, r: 10, fill: 'currentColor' }),
+        h('path', { d: 'M12 10.6v6', stroke: 'var(--dsw-alias-label-primary-foreground)', strokeWidth: 2, strokeLinecap: 'round' }),
+        h('circle', { cx: 12, cy: 7.8, r: 1.15, fill: 'var(--dsw-alias-label-primary-foreground)' }),
       )
+    }
+
+    function HelpCircleIcon({ size = 17, strokeWidth = 1.7 }) {
+      return h(SvgBase, { size, strokeWidth },
+        h('circle', { cx: 12, cy: 12, r: 9 }),
+        h('path', { d: 'M9.6 9.2a2.5 2.5 0 1 1 3.9 2c-.9.6-1.5 1.1-1.5 2.1' }),
+        h('circle', { cx: 12, cy: 17, r: .9, fill: 'currentColor', stroke: 'none' }),
+      )
+    }
+
+    function AlertTriangleIcon({ size = 18, strokeWidth = 1.8 }) {
+      return h(SvgBase, { size, strokeWidth },
+        h('path', { d: 'M10.3 4.1 3 16.8A2 2 0 0 0 4.7 19.8h14.6a2 2 0 0 0 1.7-3L13.7 4.1a2 2 0 0 0-3.4 0Z' }),
+        h('path', { d: 'M12 9v4.2' }),
+        h('circle', { cx: 12, cy: 16.5, r: .85, fill: 'currentColor', stroke: 'none' }),
+      )
+    }
+
+    function CheckCircleIcon({ size = 18, strokeWidth = 1.9 }) {
+      return h(SvgBase, { size, strokeWidth },
+        h('circle', { cx: 12, cy: 12, r: 9 }),
+        h('path', { d: 'm8.2 12.3 2.5 2.5 5.1-5.3' }),
+      )
+    }
+
+    /**
+     * Render the result toast in the host's always-dark toast colors. Keeping
+     * the icon and copy in one flex row lets long, honest partial-delete
+     * messages wrap without turning into an unreadable pill.
+     * @param {{ message: string, ok: boolean }} toast - pending toast copy.
+     */
+    function renderToast(toast) {
+      return h('div', {
+        className: 'dsh-sd-toast',
+        'data-ok': toast.ok ? 'true' : 'false',
+        role: 'status',
+        'aria-live': 'polite',
+      },
+        h('span', { className: 'dsh-sd-toast-icon' }, toast.ok
+          ? h(CheckCircleIcon, { size: 18 })
+          : h(AlertTriangleIcon, { size: 18 })),
+        h('span', { className: 'dsh-sd-toast-text' }, toast.message),
+      )
+    }
+
+    /**
+     * Modal keyboard and focus behavior shared by all three surfaces: keep
+     * focus inside, close on Escape (when idle), lock page scroll, and restore
+     * the invoking control on unmount. Dismiss callbacks live in a ref so a
+     * parent re-render never re-runs or tears down this effect.
+     * @param {React.RefObject<HTMLElement>} dialogRef - the dialog element.
+     * @param {boolean} active - whether the dialog is mounted.
+     * @param {boolean} dismissible - whether Escape/backdrop may close it now.
+     * @param {() => void} onDismiss - close or step back.
+     * @param {string | null | undefined} focusKey - changes when the visible stage changes.
+     */
+    function useModalBehavior(dialogRef, active, dismissible, onDismiss, focusKey) {
+      const latest = React.useRef({ dismissible, onDismiss })
+      latest.current = { dismissible, onDismiss }
+      const returnFocusRef = React.useRef(null)
+
+      React.useEffect(() => {
+        if (!active) return undefined
+        // The session menu closes while this confirmation mounts, so its
+        // invoking menuitem can already be gone here. Never store <body> as a
+        // "return" target; cleanup falls back to our stable sidebar action.
+        const opener = document.activeElement
+        returnFocusRef.current = opener instanceof HTMLElement && opener !== document.body ? opener : null
+        const previousOverflow = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+
+        const onKeyDown = (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            event.stopPropagation()
+            if (latest.current.dismissible) latest.current.onDismiss()
+            return
+          }
+          const dialog = dialogRef.current
+          if (event.key !== 'Tab' || dialog === null) return
+          const focusable = Array.from(dialog.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+            .filter((node) => node instanceof HTMLElement && node.getClientRects().length > 0)
+          if (focusable.length === 0) {
+            event.preventDefault()
+            dialog.focus({ preventScroll: true })
+            return
+          }
+          const first = focusable[0]
+          const last = focusable[focusable.length - 1]
+          if (!dialog.contains(document.activeElement)) {
+            event.preventDefault()
+            ;(event.shiftKey ? last : first).focus()
+          } else if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+            event.preventDefault()
+            last.focus()
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault()
+            first.focus()
+          }
+        }
+
+        document.addEventListener('keydown', onKeyDown, true)
+        return () => {
+          document.removeEventListener('keydown', onKeyDown, true)
+          document.body.style.overflow = previousOverflow
+          const previous = returnFocusRef.current
+          returnFocusRef.current = null
+          if (previous !== null && previous.isConnected) {
+            try {
+              previous.focus({ preventScroll: true })
+            } catch {
+              // Focus restoration is a convenience; teardown must still finish.
+            }
+          } else {
+            const fallback = document.querySelector('.dsh-sd-foot')
+            if (fallback instanceof HTMLElement) {
+              try {
+                fallback.focus({ preventScroll: true })
+              } catch {
+                // Nothing else to restore if focus is unavailable.
+              }
+            }
+          }
+        }
+      }, [active, dialogRef])
+
+      // Move focus to the new stage's safest action after each remount or
+      // stage change without treating that navigation as a fresh modal open.
+      React.useEffect(() => {
+        if (!active) return undefined
+        const frame = window.requestAnimationFrame(() => {
+          const dialog = dialogRef.current
+          const current = document.activeElement
+          if (returnFocusRef.current === null && current instanceof HTMLElement && current !== document.body && dialog !== null && !dialog.contains(current)) {
+            returnFocusRef.current = current
+          }
+          const preferred = dialog?.querySelector('[data-autofocus]')
+          if (preferred instanceof HTMLElement) preferred.focus({ preventScroll: true })
+          else dialog?.focus({ preventScroll: true })
+        })
+        return () => window.cancelAnimationFrame(frame)
+      }, [active, focusKey, dialogRef])
     }
 
     /**
@@ -252,13 +878,15 @@ window.__ModuleLoader__.load({
       const busy =
         status?.running === true ||
         (status?.pendingInteraction !== undefined && status?.pendingInteraction !== null)
-      // Owning workspace, so the post-delete jump lands in the same group.
-      const workspaceId = typeof useWorkspaces === 'function'
+      // Owning workspace, so the dialog can show where the session lives and
+      // the post-delete jump lands in the same group.
+      const workspace = typeof useWorkspaces === 'function'
         ? useWorkspaces((state) => {
           const items = Array.isArray(state?.items) ? state.items : []
-          return items.find((workspace) => (workspace?.sessionIds ?? []).includes(sessionId))?.workspaceId
+          return items.find((item) => (item?.sessionIds ?? []).includes(sessionId))
         })
         : undefined
+      const workspaceId = workspace?.workspaceId
 
       /** @returns {boolean} whether the main view currently shows this session. */
       const isMainViewOpen = () => {
@@ -281,10 +909,14 @@ window.__ModuleLoader__.load({
         onClick: () => {
           if (busy) return
           setMenuOpen(false)
-          requestDelete(sessionId, displayTitle, { workspaceId, wasOpen: isMainViewOpen() })
+          requestDelete(sessionId, displayTitle, {
+            workspaceId,
+            workspacePath: workspace?.path,
+            wasOpen: isMainViewOpen(),
+          })
         },
       },
-        h('span', { className: 'dsh-sd-menu-item-icon', 'aria-hidden': 'true' }, h(TrashIcon)),
+        h('span', { className: 'dsh-sd-menu-item-icon', 'aria-hidden': 'true' }, h(TrashIcon, { size: 16, strokeWidth: 1.7 })),
         h('span', { className: 'dsh-sd-menu-item-label' }, busy ? t('menuBusy') : t('menu')),
       )
     }
@@ -298,13 +930,13 @@ window.__ModuleLoader__.load({
       const request = usePendingRequest()
       const [deleting, setDeleting] = React.useState(false)
       const [error, setError] = React.useState(null)
-      const [toast, setToast] = React.useState(null)
+      const toast = useSharedToast()
+      const dialogRef = React.useRef(null)
 
-      React.useEffect(() => {
-        if (toast === null) return
-        const timer = window.setTimeout(() => setToast(null), 3200)
-        return () => window.clearTimeout(timer)
-      }, [toast])
+      const dismiss = () => {
+        if (!deleting) settleRequest()
+      }
+      useModalBehavior(dialogRef, request !== null, !deleting, dismiss, request?.sessionId)
 
       // A fresh request opens with clean in-flight/error state.
       React.useEffect(() => {
@@ -334,8 +966,8 @@ window.__ModuleLoader__.load({
       const callDelete = async (sessionId) => {
         setDeleting(true)
         setError(null)
-        const wasOpen = pendingRequest?.wasOpen === true
-        const workspaceId = pendingRequest?.workspaceId
+        const wasOpen = request?.wasOpen === true
+        const workspaceId = request?.workspaceId
         try {
           const response = await fetch('/_dsh-session-clean/delete', {
             method: 'POST',
@@ -352,7 +984,7 @@ window.__ModuleLoader__.load({
           // hidden (degraded probe) / it was already cold.
           const unloaded = payload?.unloaded === true
           const stillLive = payload?.live === true
-          setToast(t(unloaded ? 'doneUnloaded' : stillLive ? 'doneLive' : 'done'))
+          showToast({ message: t(unloaded ? 'doneUnloaded' : stillLive ? 'doneLive' : 'done'), ok: true })
           settleRequest()
           // Re-pull the session baseline: a *cold* delete leaves no unload
           // event behind, so without this the dead row lingers in the client
@@ -377,32 +1009,75 @@ window.__ModuleLoader__.load({
       }
 
       return h(React.Fragment, null,
-        request !== null && h('div', { className: 'dsh-sd-overlay', role: 'presentation' },
-          h('div', { className: 'dsh-sd-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('confirmTitle') },
-            h('h2', { className: 'dsh-sd-title' }, t('confirmTitle')),
-            h('p', { className: 'dsh-sd-desc' },
-              t('confirmDesc', { title: request.displayTitle || request.sessionId })),
-            h('p', { className: 'dsh-sd-note' }, t('confirmNote')),
-            error !== null && h('p', { className: 'dsh-sd-warn' }, t('failed', { message: error })),
-            h('div', { className: 'dsh-sd-footer' },
-              h('button', {
-                type: 'button', className: 'dsh-sd-btn', disabled: deleting,
-                onClick: () => { if (!deleting) settleRequest() },
-              }, t('cancel')),
-              h('button', {
-                type: 'button', className: 'dsh-sd-btn', 'data-danger': true,
-                disabled: deleting,
-                onClick: () => { void callDelete(request.sessionId) },
-              }, deleting ? t('deleting') : t('confirmAction')),
+        request !== null && h('div', {
+          className: 'dsh-sd-overlay',
+          role: 'presentation',
+          onMouseDown: (event) => { if (event.target === event.currentTarget) dismiss() },
+        },
+          h('div', {
+            ref: dialogRef,
+            className: 'dsh-sd-dialog dsh-sd-panel dsh-sd-confirm',
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-labelledby': 'dsh-sd-delete-title',
+            'aria-describedby': 'dsh-sd-delete-desc',
+            'aria-busy': deleting ? 'true' : undefined,
+            tabIndex: -1,
+          },
+            h('div', { className: 'dsh-sd-confirm-body' },
+              h('div', { className: 'dsh-sd-confirm-head' },
+                h('span', { className: 'dsh-sd-danger-tile' }, h(TrashIcon, { size: 22, strokeWidth: 1.75 })),
+                h('div', { className: 'dsh-sd-confirm-heading' },
+                  h('h2', { id: 'dsh-sd-delete-title', className: 'dsh-sd-confirm-title' }, t('confirmTitle')),
+                  h('p', { id: 'dsh-sd-delete-desc', className: 'dsh-sd-confirm-desc' },
+                    t('confirmDesc', { title: request.displayTitle || request.sessionId })),
+                ),
+              ),
+              h('div', { className: 'dsh-sd-target' },
+                h('span', { className: 'dsh-sd-target-icon' }, h(MessageSquareIcon, { size: 22 })),
+                h('div', { className: 'dsh-sd-target-main' },
+                  h('div', { className: 'dsh-sd-target-title' }, request.displayTitle || request.sessionId),
+                  h('div', { className: 'dsh-sd-target-meta' }, request.workspacePath || request.sessionId),
+                ),
+              ),
+              h('div', { className: 'dsh-sd-note-box' },
+                h('span', { className: 'dsh-sd-note-icon' }, h(InfoIcon, { size: 18 })),
+                h('ul', { className: 'dsh-sd-bullets' },
+                  t('confirmNote').split('\n').map((line, index) => h('li', { key: index }, line)),
+                ),
+              ),
+              error !== null && h('div', { className: 'dsh-sd-alert', role: 'alert' },
+                h('span', { className: 'dsh-sd-alert-icon' }, h(AlertTriangleIcon, { size: 18 })),
+                h('span', null, t('failed', { message: error })),
+              ),
+            ),
+            h('div', { className: 'dsh-sd-confirm-footer' },
+              h('div', { className: 'dsh-sd-footer-actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-sd-btn',
+                  disabled: deleting,
+                  'data-autofocus': 'true',
+                  onClick: () => { if (!deleting) settleRequest() },
+                }, t('cancel')),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-sd-btn dsh-sd-btn-danger',
+                  disabled: deleting,
+                  onClick: () => { void callDelete(request.sessionId) },
+                }, deleting
+                  ? h(React.Fragment, null, h('span', { className: 'dsh-sd-spinner' }), t('deleting'))
+                  : t('confirmAction')),
+              ),
             ),
           ),
         ),
-        toast !== null && h('div', { className: 'dsh-sd-toast' }, toast),
+        toast !== null && renderToast(toast),
       )
     }
 
     /* ------------------------------------------------------------------ *
-     * Group cleanup (bulk delete) + the "group I just deleted" follow-up.
+     * Group cleanup (bulk delete) and the group-selection dialog.
      *
      * Two facts shape this design:
      *   1. This DSH version has no injectable workspace-row menu, so a
@@ -444,24 +1119,10 @@ window.__ModuleLoader__.load({
       return value
     }
 
-    /** Minimal broom glyph; inline so no icon package is required. */
-    function BroomIcon() {
-      return h('svg', {
-        width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none',
-        'aria-hidden': true,
-        style: { flex: 'none' },
-      },
-        h('path', {
-          d: 'M9.6 1.7 14.3 6.4 12.6 8.1 7.9 3.4 9.6 1.7ZM6.9 4.4l4.7 4.7-1.2 1.2-1.2-.3-3.5 3.5c-.9.9-2.4.9-3.3 0-.9-.9-.9-2.4 0-3.3l3.5-3.5-.3-1.2 1.3-1.1Z',
-          fill: 'currentColor',
-        }))
-    }
-
     /**
      * Sidebar-footer action. It is the only seat with the workspace/status
-     * hooks, so it (a) opens the manual panel, (b) publishes the data that
-     * panel renders, and (c) notices a workspace that disappeared and files
-     * the "clean the spilled sessions?" follow-up.
+     * hooks, so it opens the dialog and publishes the live data that the
+     * overlay panel renders.
      */
     function CleanupFooterAction({ wide, useWorkspaces, useSessionStatus, useSessions, ctx, t }) {
       const workspaces = useWorkspaces((state) => (Array.isArray(state?.items) ? state.items : []))
@@ -526,36 +1187,46 @@ window.__ModuleLoader__.load({
         'aria-label': t('cleanupFooter'),
         onClick: () => publishCleanup({ open: true }),
       },
-        h(BroomIcon),
+        h('span', { className: 'dsh-sd-foot-icon', 'aria-hidden': 'true' }, h(TrashIcon, { size: 16, strokeWidth: 1.75 })),
         wide ? h('span', null, t('cleanupFooter')) : null,
       )
     }
 
     /**
-     * Overlay side of the group cleanup: the manual group list, the
-     * "the group you deleted left N sessions behind" follow-up, one shared
-     * serial runner (with the whole-batch idle gate), and the result toast.
+     * Overlay side of the group cleanup: the group list, the inline
+     * confirmation step, one shared serial runner (with the whole-batch idle
+     * gate), and the result toast (rendered by the always-mounted delete
+     * overlay through the shared toast store).
      */
     function CleanupPanel({ t, ctx }) {
       const bridge = useCleanupBridge()
       const [target, setTarget] = React.useState(null)
       const [progress, setProgress] = React.useState(null)
       const [error, setError] = React.useState(null)
-      const [toast, setToast] = React.useState(null)
-
-      React.useEffect(() => {
-        if (toast === null) return
-        const timer = window.setTimeout(() => setToast(null), 3600)
-        return () => window.clearTimeout(timer)
-      }, [toast])
+      const [working, setWorking] = React.useState(false)
+      const dialogRef = React.useRef(null)
+      const runningRef = React.useRef(false)
 
       React.useEffect(() => {
         if (!bridge.open) {
           setTarget(null)
           setProgress(null)
           setError(null)
+          setWorking(false)
+          runningRef.current = false
         }
       }, [bridge.open])
+
+      const dismiss = () => {
+        if (working) return
+        if (target !== null) {
+          setTarget(null)
+          setError(null)
+          return
+        }
+        publishCleanup({ open: false })
+      }
+      useModalBehavior(dialogRef, bridge.open, !working, dismiss, target === null ? 'list' : 'confirm')
 
       /** @param {string} sessionId - id to classify. @returns {boolean} busy. */
       const isBusy = (sessionId) => {
@@ -594,12 +1265,28 @@ window.__ModuleLoader__.load({
         }
       }
 
+      /** Leave a deleted open conversation for a fresh one in the same workspace. */
+      const startFreshInWorkspace = (workspaceId) => {
+        try {
+          const uiWorkspace = ctx?.get?.('uiWorkspace')
+          if (typeof uiWorkspace?.startSession === 'function') uiWorkspace.startSession(workspaceId)
+        } catch {
+          // Navigation is best effort.
+        }
+      }
+
       /**
        * Delete one batch serially behind the whole-batch idle gate.
        * @param {string[]} sessionIds - every member to delete.
        * @returns {Promise<{ok: number, failed: number, openDeleted: boolean} | null>} null when refused.
        */
       const deleteBatch = async (sessionIds) => {
+        // A synchronous ref closes the window before React commits the busy
+        // state: a second click (or Escape) during a delayed precheck must not
+        // start another batch or tear down the running confirmation.
+        if (runningRef.current) return null
+        runningRef.current = true
+        setWorking(true)
         setError(null)
         // Read the main-view retain counts BEFORE deleting: an unload clears
         // them, so afterwards there is no way to tell whether the conversation
@@ -642,13 +1329,18 @@ window.__ModuleLoader__.load({
             setProgress({ done: index + 1, total: sessionIds.length })
           }
           refreshSessions()
-          setProgress(null)
-          setToast(failed === 0 ? t('cleanupDone', { n: ok }) : t('cleanupPartial', { n: ok, m: failed }))
+          showToast({
+            message: failed === 0 ? t('cleanupDone', { n: ok }) : t('cleanupPartial', { n: ok, m: failed }),
+            ok: failed === 0,
+          })
           return { ok, failed, openDeleted }
         } catch (reason) {
           setError(reason instanceof Error ? reason.message : String(reason))
-          setProgress(null)
           return null
+        } finally {
+          setProgress(null)
+          setWorking(false)
+          runningRef.current = false
         }
       }
 
@@ -657,17 +1349,16 @@ window.__ModuleLoader__.load({
         const result = await deleteBatch([...(workspace?.sessionIds ?? [])])
         if (result === null) return
         setTarget(null)
-        if (result.failed === 0) publishCleanup({ open: false })
+        if (result.failed > 0) {
+          // Leave the partial result visible in the list instead of letting a
+          // short-lived toast be the only trace of the sessions still present.
+          setError(t('cleanupPartialNote', { n: result.ok, m: result.failed }))
+        } else {
+          publishCleanup({ open: false })
+        }
         // The workspace still exists, so land in a fresh session of it rather
         // than staying on the transcript we just deleted.
-        if (result.openDeleted) {
-          try {
-            const uiWorkspace = ctx?.get?.('uiWorkspace')
-            if (typeof uiWorkspace?.startSession === 'function') uiWorkspace.startSession(workspace.workspaceId)
-          } catch {
-            // Navigation is best effort.
-          }
-        }
+        if (result.openDeleted) startFreshInWorkspace(workspace.workspaceId)
       }
 
       /**
@@ -679,7 +1370,8 @@ window.__ModuleLoader__.load({
         const result = await deleteBatch([...sessionIds])
         if (result === null) return
         setTarget(null)
-        if (result.failed === 0) publishCleanup({ open: false })
+        if (result.failed > 0) setError(t('cleanupPartialNote', { n: result.ok, m: result.failed }))
+        else publishCleanup({ open: false })
         if (result.openDeleted) openFirstAliveWorkspace('')
       }
 
@@ -694,6 +1386,16 @@ window.__ModuleLoader__.load({
       const cleanWorkspaceAndRemove = async (workspace) => {
         const result = await deleteBatch([...(workspace?.sessionIds ?? [])])
         if (result === null) return
+        // Never unregister the group after a partial delete: failed sessions
+        // would spill into Ungrouped while the user was told the whole group
+        // was removed. Keep the group, report the partial result, and let the
+        // user retry from the refreshed list.
+        if (result.failed > 0) {
+          setTarget(null)
+          setError(t('cleanupRemovePartial', { n: result.ok, m: result.failed }))
+          if (result.openDeleted) startFreshInWorkspace(workspace.workspaceId)
+          return
+        }
         let removed = false
         try {
           const workspaces = ctx?.get?.('workspaces')
@@ -709,7 +1411,10 @@ window.__ModuleLoader__.load({
         setTarget(null)
         if (removed) {
           publishCleanup({ open: false })
-          setToast(t('cleanupRemoveDone', { title: workspace.title || workspace.path || workspace.workspaceId }))
+          showToast({
+            message: t('cleanupRemoveDone', { title: workspace.title || workspace.path || workspace.workspaceId }),
+            ok: true,
+          })
         }
         if (result.openDeleted || removed) openFirstAliveWorkspace(workspace.workspaceId)
       }
@@ -717,137 +1422,258 @@ window.__ModuleLoader__.load({
       const groups = (bridge.workspaces ?? []).filter((workspace) => (workspace?.sessionIds?.length ?? 0) > 0)
       const ungroupedIds = (bridge.ungroupedSessionIds ?? []).filter((sessionId) => typeof sessionId === 'string')
       const showUngrouped = ungroupedIds.length > 0
-      const toastNode = toast !== null ? h('div', { className: 'dsh-sd-toast' }, toast) : null
+      const totalSessions = groups.reduce((count, workspace) => count + (workspace?.sessionIds?.length ?? 0), 0) + ungroupedIds.length
+      const groupCount = groups.length + (showUngrouped ? 1 : 0)
+      const summaryParts = t('cleanupSummary', { groups: groupCount, sessions: totalSessions })
+        .split(/(\d[\d,]*)/g)
+        .filter((part) => part !== '')
+        .map((part, index) => (/^\d/.test(part) ? h('strong', { key: index }, part) : part))
+      const errorNode = error !== null
+        ? h('div', { className: 'dsh-sd-alert', role: 'alert' },
+          h('span', { className: 'dsh-sd-alert-icon' }, h(AlertTriangleIcon, { size: 18 })),
+          h('span', null, error))
+        : null
 
-      if (!bridge.open) return toastNode
+      if (!bridge.open) return null
 
-      return h(React.Fragment, null,
-        h('div', { className: 'dsh-sd-overlay', role: 'presentation' },
-          h('div', {
-            className: 'dsh-sd-dialog dsh-sd-panel',
-            role: 'dialog', 'aria-modal': true, 'aria-label': t('cleanupTitle'),
+      /**
+       * One group row in the reference-style list: folder glyph, name and
+       * path, compact count pill, and a dedicated icon-only destructive
+       * action. Busy groups stay visible and explain why their control is
+       * disabled instead of disappearing from the list.
+       */
+      const renderGroupRow = ({ key, title, meta, count, busy, archived, onSelect }) => {
+        const blocked = busy > 0 || working
+        const actionLabel = busy > 0
+          ? t('cleanupBusyHint', { n: busy })
+          : t('cleanupActionAria', { title })
+        return h('div', {
+          key,
+          className: 'dsh-sd-group',
+          'data-busy': busy > 0 ? 'true' : undefined,
+        },
+          h('span', { className: 'dsh-sd-group-icon' }, h(FolderIcon, { size: 22 })),
+          h('div', { className: 'dsh-sd-group-main' },
+            h('div', { className: 'dsh-sd-group-title-row' },
+              h('span', { className: 'dsh-sd-group-title', title }, title),
+              archived > 0
+                ? h('span', { className: 'dsh-sd-flag' }, t('cleanupArchivedTag', { m: archived }))
+                : null,
+              busy > 0
+                ? h('span', { className: 'dsh-sd-flag', 'data-tone': 'danger' }, t('cleanupBusyTag', { n: busy }))
+                : null,
+            ),
+            meta !== '' ? h('div', { className: 'dsh-sd-path', title: meta }, meta) : null,
+          ),
+          h('span', { className: 'dsh-sd-count-pill' }, t('cleanupCount', { n: count })),
+          h('button', {
+            type: 'button',
+            className: 'dsh-sd-icon-btn',
+            disabled: blocked,
+            title: actionLabel,
+            'aria-label': actionLabel,
+            onClick: () => {
+              if (blocked) return
+              setError(null)
+              onSelect()
+            },
+          }, h(TrashIcon, { size: 19, strokeWidth: 1.75 })),
+        )
+      }
+
+      const groupRows = groups.map((workspace) => renderGroupRow({
+        key: workspace.workspaceId,
+        title: workspace.title || workspace.path || workspace.workspaceId,
+        meta: workspace.path ?? '',
+        count: workspace?.sessionIds?.length ?? 0,
+        busy: (workspace?.sessionIds ?? []).filter(isBusy).length,
+        archived: workspace.archived ?? 0,
+        onSelect: () => setTarget(workspace),
+      }))
+      if (showUngrouped) {
+        // "Ungrouped" is a sidebar bucket, not a workspace: sessions spilled
+        // from a deleted group (or created outside any workspace) live here,
+        // and nothing else can clear them.
+        const ungroupedBusy = ungroupedIds.filter(isBusy).length
+        groupRows.push(renderGroupRow({
+          key: 'dsh-sd-ungrouped',
+          title: t('cleanupUngrouped'),
+          meta: t('cleanupUngroupedHint'),
+          count: ungroupedIds.length,
+          busy: ungroupedBusy,
+          archived: bridge.ungroupedArchived ?? 0,
+          onSelect: () => setTarget({ ungrouped: true, title: t('cleanupUngrouped'), sessionIds: ungroupedIds }),
+        }))
+      }
+
+      const targetName = target === null ? '' : (target.title || target.path || target.workspaceId || '')
+      const targetMeta = target?.ungrouped === true ? t('cleanupUngroupedHint') : (target?.path ?? '')
+      const confirmArchived = target?.ungrouped === true ? (bridge.ungroupedArchived ?? 0) : (target?.archived ?? 0)
+      const confirmGuideLines = target !== null && target.ungrouped !== true ? t('cleanupButtonHints').split('\n') : []
+      const confirmProgress = progress !== null && progress.total > 0
+        ? Math.min(100, Math.max(0, Math.round((progress.done / progress.total) * 100)))
+        : 0
+
+      const listPanel = target !== null ? null : h('div', {
+        key: 'list',
+        ref: dialogRef,
+        className: 'dsh-sd-dialog dsh-sd-panel',
+        role: 'dialog',
+        'aria-modal': true,
+        'aria-labelledby': 'dsh-sd-cleanup-title',
+        'aria-describedby': 'dsh-sd-cleanup-desc',
+        tabIndex: -1,
+      },
+        h('div', { className: 'dsh-sd-panel-head' },
+          h('div', { className: 'dsh-sd-heading' },
+            h('span', { className: 'dsh-sd-title-icon' }, h(TrashIcon, { size: 31, strokeWidth: 1.6 })),
+            h('h2', { id: 'dsh-sd-cleanup-title', className: 'dsh-sd-title' }, t('cleanupTitle')),
+          ),
+          h('p', { id: 'dsh-sd-cleanup-desc', className: 'dsh-sd-desc' }, t('cleanupDesc')),
+          h('div', { className: 'dsh-sd-summary' },
+            h('span', { className: 'dsh-sd-summary-icon' }, h(InfoIcon, { size: 19 })),
+            h('span', null, summaryParts),
+          ),
+          errorNode,
+        ),
+        h('div', { className: 'dsh-sd-groups' },
+          groupRows.length === 0
+            ? h('div', { className: 'dsh-sd-empty' },
+              h('span', { className: 'dsh-sd-empty-icon' }, h(TrashIcon, { size: 25, strokeWidth: 1.6 })),
+              h('p', { className: 'dsh-sd-empty-title' }, t('cleanupEmpty')),
+              h('p', { className: 'dsh-sd-empty-hint' }, t('cleanupEmptyHint')),
+            )
+            : groupRows,
+        ),
+        h('div', { className: 'dsh-sd-panel-footer' },
+          h('a', {
+            className: 'dsh-sd-learn',
+            href: t('cleanupLearnMoreHref'),
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            title: t('cleanupLearnMore'),
           },
-            target === null
-              ? h(React.Fragment, null,
-                h('h2', { className: 'dsh-sd-title' }, t('cleanupTitle')),
-                h('p', { className: 'dsh-sd-desc' }, t('cleanupDesc')),
-                progress !== null ? h('p', { className: 'dsh-sd-note' }, t('cleanupWorking', progress)) : null,
-                error !== null ? h('p', { className: 'dsh-sd-warn' }, error) : null,
-                h('div', { className: 'dsh-sd-groups' },
-                  groups.length === 0
-                    ? h('div', { className: 'dsh-sd-empty' }, t('cleanupEmpty'))
-                    : groups.map((workspace) => {
-                      const count = workspace?.sessionIds?.length ?? 0
-                      const busy = (workspace?.sessionIds ?? []).filter(isBusy).length
-                      return h('div', { className: 'dsh-sd-group', key: workspace.workspaceId },
-                        h('div', { className: 'dsh-sd-group-main' },
-                          h('div', { className: 'dsh-sd-group-title' }, workspace.title || workspace.path || workspace.workspaceId),
-                          h('div', { className: 'dsh-sd-group-meta' }, workspace.path ?? ''),
-                        ),
-                        h('span', { className: 'dsh-sd-count' },
-                          // Hidden members are part of the batch the dialog
-                          // will delete, so spell out the total instead of
-                          // showing "0 sessions" for an archive-only group.
-                          (workspace.archived ?? 0) > 0
-                            ? t('cleanupCountTotal', { n: count })
-                            : t('cleanupCount', { n: workspace.visible ?? count }),
-                          (workspace.archived ?? 0) > 0
-                            ? ` · ${t('cleanupArchivedTag', { m: workspace.archived })}`
-                            : '',
-                          busy > 0 ? ` · ${t('cleanupBusyTag', { n: busy })}` : ''),
-                        h('button', {
-                          type: 'button',
-                          className: 'dsh-sd-mini',
-                          disabled: busy > 0 || progress !== null,
-                          title: busy > 0 ? t('cleanupBusyBlocked', { n: busy }) : undefined,
-                          onClick: () => { setError(null); setTarget(workspace) },
-                        }, t('cleanupAction')),
-                      )
-                    }),
-                ),
-                // "Ungrouped" is a sidebar bucket, not a workspace: sessions
-                // spilled from a deleted group (or created outside any
-                // workspace) live there and nothing else can clear them.
-                showUngrouped
-                  ? h('div', { className: 'dsh-sd-groups' },
-                    h('div', { className: 'dsh-sd-group', key: 'dsh-sd-ungrouped' },
-                      h('div', { className: 'dsh-sd-group-main' },
-                        h('div', { className: 'dsh-sd-group-title' }, t('cleanupUngrouped')),
-                        h('div', { className: 'dsh-sd-group-meta' }, t('cleanupUngroupedHint')),
-                      ),
-                      h('span', { className: 'dsh-sd-count' },
-                        (bridge.ungroupedArchived ?? 0) > 0
-                          ? t('cleanupCountTotal', { n: ungroupedIds.length })
-                          : t('cleanupCount', { n: bridge.ungroupedVisible ?? ungroupedIds.length }),
-                        (bridge.ungroupedArchived ?? 0) > 0
-                          ? ` · ${t('cleanupArchivedTag', { m: bridge.ungroupedArchived })}`
-                          : '',
-                        (() => {
-                          const busy = ungroupedIds.filter(isBusy).length
-                          return busy > 0 ? ` · ${t('cleanupBusyTag', { n: busy })}` : ''
-                        })()),
-                      h('button', {
-                        type: 'button',
-                        className: 'dsh-sd-mini',
-                        disabled: ungroupedIds.filter(isBusy).length > 0 || progress !== null,
-                        title: ungroupedIds.filter(isBusy).length > 0
-                          ? t('cleanupBusyBlocked', { n: ungroupedIds.filter(isBusy).length })
-                          : undefined,
-                        onClick: () => {
-                          setError(null)
-                          setTarget({ ungrouped: true, title: t('cleanupUngrouped'), sessionIds: ungroupedIds })
-                        },
-                      }, t('cleanupAction')),
-                    ),
-                  )
-                  : null,
-                h('div', { className: 'dsh-sd-footer' },
-                  h('button', {
-                    type: 'button', className: 'dsh-sd-btn',
-                    onClick: () => publishCleanup({ open: false }),
-                  }, t('cleanupClose')),
-                ),
-              )
-              : h(React.Fragment, null,
-                h('h2', { className: 'dsh-sd-title' },
-                  t('cleanupConfirmTitle', { title: target.title || target.path || target.workspaceId || '' })),
-                h('p', { className: 'dsh-sd-desc' }, t('cleanupConfirmDesc', { n: target?.sessionIds?.length ?? 0 })),
-                target?.ungrouped === true
-                  ? ((bridge.ungroupedArchived ?? 0) > 0
-                    ? h('p', { className: 'dsh-sd-note' }, t('cleanupArchivedNote', { m: bridge.ungroupedArchived }))
-                    : null)
-                  : ((target?.archived ?? 0) > 0
-                    ? h('p', { className: 'dsh-sd-note' }, t('cleanupArchivedNote', { m: target.archived }))
-                    : null),
-                progress !== null ? h('p', { className: 'dsh-sd-note' }, t('cleanupWorking', progress)) : null,
-                error !== null ? h('p', { className: 'dsh-sd-warn' }, error) : null,
-                target?.ungrouped === true
-                  ? null
-                  : h('p', { className: 'dsh-sd-note' }, t('cleanupButtonHints')),
-                h('div', { className: 'dsh-sd-footer' },
-                  h('button', {
-                    type: 'button', className: 'dsh-sd-btn', disabled: progress !== null,
-                    onClick: () => { if (progress === null) { setTarget(null); setError(null) } },
-                  }, t('cancel')),
-                  target?.ungrouped === true
-                    ? null
-                    : h('button', {
-                      type: 'button', className: 'dsh-sd-btn', disabled: progress !== null,
-                      onClick: () => { if (progress === null) void cleanWorkspaceAndRemove(target) },
-                    }, progress !== null ? t('deleting') : t('cleanupActionRemove')),
-                  h('button', {
-                    type: 'button', className: 'dsh-sd-btn', 'data-danger': true, disabled: progress !== null,
-                    onClick: () => {
-                      if (progress !== null) return
-                      if (target?.ungrouped === true) void cleanUngrouped(target.sessionIds ?? [])
-                      else void cleanWorkspace(target)
-                    },
-                  }, progress !== null ? t('deleting') : t('confirmAction')),
-                ),
+            h('span', { className: 'dsh-sd-learn-icon' }, h(HelpCircleIcon, { size: 17 })),
+            h('span', null, t('cleanupLearnMore')),
+          ),
+          h('button', {
+            type: 'button',
+            className: 'dsh-sd-btn',
+            'data-autofocus': 'true',
+            onClick: () => publishCleanup({ open: false }),
+          }, t('cleanupClose')),
+        ),
+      )
+
+      const confirmPanel = target === null ? null : h('div', {
+        key: 'confirm',
+        ref: dialogRef,
+        className: 'dsh-sd-dialog dsh-sd-panel dsh-sd-confirm',
+        role: 'dialog',
+        'aria-modal': true,
+        'aria-labelledby': 'dsh-sd-cleanup-title',
+        'aria-describedby': 'dsh-sd-cleanup-desc',
+        'aria-busy': working ? 'true' : undefined,
+        tabIndex: -1,
+      },
+        h('div', { className: 'dsh-sd-confirm-body' },
+          h('div', { className: 'dsh-sd-confirm-head' },
+            h('span', { className: 'dsh-sd-danger-tile' }, h(TrashIcon, { size: 22, strokeWidth: 1.75 })),
+            h('div', { className: 'dsh-sd-confirm-heading' },
+              h('h2', { id: 'dsh-sd-cleanup-title', className: 'dsh-sd-confirm-title' },
+                t('cleanupConfirmTitle', { title: targetName })),
+              h('p', { id: 'dsh-sd-cleanup-desc', className: 'dsh-sd-confirm-desc' },
+                t('cleanupConfirmDesc', { n: target?.sessionIds?.length ?? 0 })),
+            ),
+          ),
+          h('div', { className: 'dsh-sd-target' },
+            h('span', { className: 'dsh-sd-target-icon' }, h(FolderIcon, { size: 22 })),
+            h('div', { className: 'dsh-sd-target-main' },
+              h('div', { className: 'dsh-sd-target-title', title: targetName }, targetName),
+              targetMeta !== '' ? h('div', { className: 'dsh-sd-target-meta', title: targetMeta }, targetMeta) : null,
+            ),
+            h('span', { className: 'dsh-sd-count-pill' }, t('cleanupCount', { n: target?.sessionIds?.length ?? 0 })),
+          ),
+          confirmArchived > 0
+            ? h('div', { className: 'dsh-sd-note-box', 'data-tone': 'warn' },
+              h('span', { className: 'dsh-sd-note-icon' }, h(AlertTriangleIcon, { size: 18 })),
+              h('span', null, t('cleanupArchivedNote', { m: confirmArchived })),
+            )
+            : null,
+          target?.ungrouped !== true
+            ? h('div', { className: 'dsh-sd-note-box' },
+              h('span', { className: 'dsh-sd-note-icon' }, h(InfoIcon, { size: 18 })),
+              h('ul', { className: 'dsh-sd-bullets' },
+                confirmGuideLines.map((line, index) => h('li', { key: index }, line)),
               ),
+            )
+            : null,
+          progress !== null
+            ? h('div', { className: 'dsh-sd-progress', role: 'status', 'aria-live': 'polite' },
+              h('div', { className: 'dsh-sd-progress-head' },
+                h('span', { className: 'dsh-sd-spinner' }),
+                t('cleanupWorking', progress),
+              ),
+              h('div', {
+                className: 'dsh-sd-progress-track',
+                role: 'progressbar',
+                'aria-valuemin': 0,
+                'aria-valuemax': progress.total,
+                'aria-valuenow': progress.done,
+                'aria-valuetext': t('cleanupWorking', progress),
+              },
+                h('div', { className: 'dsh-sd-progress-fill', style: { width: `${confirmProgress}%` } }),
+              ),
+            )
+            : null,
+          errorNode,
+        ),
+        h('div', { className: 'dsh-sd-confirm-footer' },
+          h('button', {
+            type: 'button',
+            className: 'dsh-sd-btn dsh-sd-btn-quiet',
+            disabled: working,
+            'data-autofocus': 'true',
+            onClick: () => {
+              if (working) return
+              setTarget(null)
+              setError(null)
+            },
+          }, t('cleanupBack')),
+          h('div', { className: 'dsh-sd-footer-actions' },
+            target?.ungrouped === true
+              ? null
+              : h('button', {
+                type: 'button',
+                className: 'dsh-sd-btn dsh-sd-btn-danger-outline',
+                disabled: working,
+                onClick: () => { if (!working) void cleanWorkspaceAndRemove(target) },
+              }, t('cleanupActionRemove')),
+            h('button', {
+              type: 'button',
+              className: 'dsh-sd-btn dsh-sd-btn-danger',
+              disabled: working,
+              onClick: () => {
+                if (working) return
+                if (target?.ungrouped === true) void cleanUngrouped(target.sessionIds ?? [])
+                else void cleanWorkspace(target)
+              },
+            }, working
+              ? h(React.Fragment, null, h('span', { className: 'dsh-sd-spinner' }), t('deleting'))
+              : t('cleanupConfirmAction')),
           ),
         ),
-        toastNode,
+      )
+
+      return h('div', {
+        className: 'dsh-sd-overlay',
+        role: 'presentation',
+        onMouseDown: (event) => {
+          if (event.target === event.currentTarget) dismiss()
+        },
+      },
+        listPanel,
+        confirmPanel,
       )
     }
 

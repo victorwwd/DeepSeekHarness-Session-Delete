@@ -57,7 +57,7 @@ window.__ModuleLoader__.load({
         doneUnloaded: '会话已删除：数据已清除，列表里也不会再出现',
         doneLive: '数据已删除，但这次没能把会话彻底移除：先临时藏了起来（切到「显示已归档」能看到），重启 DSH 后彻底消失',
         failed: '删除失败：{message}',
-        cleanupFooter: '清理分组',
+        cleanupFooter: '清理会话分组',
         cleanupTitle: '清理会话分组',
         cleanupDesc: '选择一个或多个分组，删除它们下面的全部会话。此操作不可恢复，运行中的会话可先停止再清理。',
         cleanupEmpty: '还没有可清理的分组',
@@ -145,7 +145,7 @@ window.__ModuleLoader__.load({
         doneUnloaded: 'Session deleted: the data is gone and it will not come back in the list',
         doneLive: 'The data is deleted, but the session itself could not be fully removed this time: it is hidden for now (visible under “show archived”) and disappears for good after a DSH restart',
         failed: 'Delete failed: {message}',
-        cleanupFooter: 'Clean groups',
+        cleanupFooter: 'Clean session groups',
         cleanupTitle: 'Clean session groups',
         cleanupDesc: 'Pick one or more groups and delete every session they contain. This cannot be undone; running sessions can be stopped before cleaning.',
         cleanupEmpty: 'No groups to clean yet',
@@ -643,6 +643,29 @@ window.__ModuleLoader__.load({
 .dsh-sd-toast-icon { display: inline-flex; flex: none; align-items: center; color: var(--dsw-alias-state-success-primary); }
 .dsh-sd-toast[data-ok="false"] .dsh-sd-toast-icon { color: var(--dsw-alias-state-warn-secondary); }
 .dsh-sd-toast-text { min-width: 0; }
+.dsh-sd-header-action {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+@media (hover: hover) {
+  .dsh-sd-header-action:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+}
+.dsh-sd-header-action:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: -2px; }
 .dsh-sd-foot {
   appearance: none;
   -webkit-appearance: none;
@@ -703,7 +726,7 @@ window.__ModuleLoader__.load({
 }
 @media (prefers-reduced-motion: reduce) {
   .dsh-sd-overlay, .dsh-sd-dialog, .dsh-sd-toast { animation: none; }
-  .dsh-sd-group, .dsh-sd-icon-btn, .dsh-sd-btn, .dsh-sd-foot, .dsh-sd-progress-fill, .dsh-sd-checkbox-box { transition: none; }
+  .dsh-sd-group, .dsh-sd-icon-btn, .dsh-sd-btn, .dsh-sd-header-action, .dsh-sd-foot, .dsh-sd-progress-fill, .dsh-sd-checkbox-box { transition: none; }
   .dsh-sd-spinner { animation: none; }
 }
 `
@@ -1220,7 +1243,7 @@ window.__ModuleLoader__.load({
               // Focus restoration is a convenience; teardown must still finish.
             }
           } else {
-            const fallback = document.querySelector('.dsh-sd-foot')
+            const fallback = document.querySelector('.dsh-sd-header-action, .dsh-sd-foot')
             if (fallback instanceof HTMLElement) {
               try {
                 fallback.focus({ preventScroll: true })
@@ -1558,11 +1581,12 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Sidebar-footer action. It is the only seat with the workspace/status
-     * hooks, so it opens the dialog and publishes the live data that the
-     * overlay panel renders.
+     * "Clean session groups" entry. Wide sidebars use the workspace header's
+     * action slot; the collapsed rail keeps the same icon in the sidebar footer.
+     * Either seat owns the workspace/status hooks and publishes the live data
+     * the overlay panel renders.
      */
-    function CleanupFooterAction({ wide, useWorkspaces, useSessionStatus, useSessions, ctx, t }) {
+    function CleanupEntryAction({ surface = 'footer', wide, useWorkspaces, useSessionStatus, useSessions, ctx, t }) {
       const workspaces = useWorkspaces((state) => (Array.isArray(state?.items) ? state.items : []))
       const archivedSessionIds = useWorkspaces((state) => state?.archivedSessionIds)
       const archivedSet = new Set(Array.isArray(archivedSessionIds) ? archivedSessionIds : [])
@@ -1614,15 +1638,27 @@ window.__ModuleLoader__.load({
       }, [workspaces, archivedSessionIds, statuses, summaries])
 
       if (total === 0) return null
+      const open = () => publishCleanup({ open: true })
+      if (surface === 'header') {
+        return h('button', {
+          type: 'button',
+          className: 'dsh-sd-header-action',
+          title: t('cleanupFooter'),
+          'aria-label': t('cleanupFooter'),
+          'aria-haspopup': 'dialog',
+          onClick: open,
+        }, h(TrashIcon, { size: 16, strokeWidth: 1.75 }))
+      }
+      if (wide) return null
       return h('button', {
         type: 'button',
         className: 'dsh-sd-foot',
         title: t('cleanupFooter'),
         'aria-label': t('cleanupFooter'),
-        onClick: () => publishCleanup({ open: true }),
+        'aria-haspopup': 'dialog',
+        onClick: open,
       },
         h('span', { className: 'dsh-sd-foot-icon', 'aria-hidden': 'true' }, h(TrashIcon, { size: 16, strokeWidth: 1.75 })),
-        wide ? h('span', null, t('cleanupFooter')) : null,
       )
     }
 
@@ -2216,10 +2252,17 @@ window.__ModuleLoader__.load({
         const t = bindLocale(ctx)
         ctx.effect(ensureStyles, 'dsh-session-clean: styles')
 
+        ctx.slots.inject('sidebar.workspaces.header.action', () =>
+          ctx.slots.register(
+            { name: 'sidebar.workspaces.header.action', id: 'dsh-session-clean', order: 10, label: () => t('cleanupFooter') },
+            (props) => h(CleanupEntryAction, { ...props, t, surface: 'header' }),
+          ),
+        )
+
         ctx.slots.inject('sidebar.footer.action', () =>
           ctx.slots.register(
             { name: 'sidebar.footer.action', id: 'dsh-session-clean', order: 20, label: () => t('cleanupFooter') },
-            (props) => h(CleanupFooterAction, { ...props, t }),
+            (props) => h(CleanupEntryAction, { ...props, t, surface: 'footer' }),
           ),
         )
 

@@ -1,7 +1,7 @@
 {
   "name": "dsh-session-clean",
   "version": "1.6.6",
-  "description": "为 DeepSeek Harness 侧栏会话补上官方缺失的「删除会话」：连同子代理会话与旁支对话真删，清理提醒与自动续跑标记，运行中可确认后先停止再删；侧栏底部另有「清理分组」面板，支持勾选多个分组批量清空会话，或清空并移除分组。Adds the missing per-session Delete action (subagent subtrees and side conversations included), stop-and-delete, and a workspace cleanup panel with multi-select batch cleanup to the DeepSeek Harness sidebar.",
+  "description": "为 DeepSeek Harness 侧栏会话补上官方缺失的「删除会话」：连同子代理会话与旁支对话真删，清理提醒与自动续跑标记，运行中可确认后先停止再删；工作区分组标题栏另有「清理会话分组」入口，支持勾选多个分组批量清空会话，或清空并移除分组。Adds the missing per-session Delete action (subagent subtrees and side conversations included), stop-and-delete, and a Clean session groups header entry with multi-select batch cleanup to the DeepSeek Harness sidebar.",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -38,7 +38,7 @@
   ],
   "meta": {
     "title": "删除会话",
-    "description": "在侧栏会话的 ⋯ 菜单里加入「删除会话」（子代理与旁支对话一并真删，运行中可先停止再删），侧栏底部另有「清理分组」面板：支持勾选多个分组批量清空会话，或清空并移除分组。"
+    "description": "在侧栏会话的 ⋯ 菜单里加入「删除会话」（子代理与旁支对话一并真删，运行中可先停止再删），工作区分组标题栏另有「清理会话分组」入口：支持勾选多个分组批量清空会话，或清空并移除分组。"
   },
   "dsh": {
     "bundle": {

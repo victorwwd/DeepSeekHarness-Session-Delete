@@ -11,7 +11,7 @@
  *        activity report per id (no 200 cap; 5000 hard limit);
  *   POST /_dsh-session-clean/delete {sessionId, stopActivity?}
  *        → { ok, deleted, removedPaths, workspaces, reminders, autoResume,
- *            unloaded, resident, hidden, sides, forksKept, errors }.
+ *            unloaded, resident, hidden, segmentStore, sides, forksKept, errors }.
  *
  * A deletion covers one top-level session AND its dependent subtree: every
  * descendant whose header says `origin: 'subagent'` (at any depth — a
@@ -49,8 +49,10 @@
  *   6. durable payload: the session directory (from the listing's `location`,
  *      the backend's own `locate`/`root`, or a root scan), the
  *      `session_projcache` record, the spill directory — each removal retried
- *      a bounded number of times; then `sessionPersistence.stat` must no
- *      longer report the member, or it counts as failed (a non-JSONL store);
+ *      a bounded number of times; and the member's rows in the opt-in DSH
+ *      0.3+ SQLite Segment store (routing marker, exclusive Segments, events,
+ *      side tables, cold archives). Then `sessionPersistence.stat` must no
+ *      longer report the member, or it counts as failed;
  *   7. fully removed members are unarchived again (the registry tolerates
  *      gone ids); a member that is still resident stays archived as an honest
  *      "hidden until restart" fallback, and the response says `hidden: true`.
@@ -73,6 +75,7 @@ import { createHash } from 'node:crypto'
 import { rm, readdir, mkdir, appendFile, stat, rename, readFile } from 'node:fs/promises'
 import { zstdDecompressSync } from 'node:zlib'
 import { existsSync } from 'node:fs'
+import { eraseSegmentSession, segmentStorePaths } from './segment-store.js'
 
 const TAG = '[session-delete]'
 
@@ -563,13 +566,16 @@ function isSessionDirOf(root, child, id) {
 }
 
 /**
- * The persistence root: the JSONL backend's configured `root` when exposed,
- * otherwise `<DSH home>/sessions`.
+ * The persistence root: the live provider's configured root (`root` on the
+ * JSONL backend, `rootPath` on the SQLite provider), otherwise
+ * `<DSH home>/sessions`.
  */
 function sessionsRoot(ctx) {
   const persistence = serviceOf(ctx, 'sessionPersistence')
   const root = persistence?.root
   if (typeof root === 'string' && isAbsolute(root)) return root
+  const rootPath = persistence?.rootPath
+  if (typeof rootPath === 'string' && isAbsolute(rootPath)) return rootPath
   return join(dshHome(), 'sessions')
 }
 
@@ -616,15 +622,16 @@ async function sessionDirsOf(ctx, id, header, location) {
  * believes it erased. A file-backed (JSONL) backend that still reports an
  * artefact `location` kept a file outside the directories the plugin may
  * remove; a backend without per-session directories (the opt-in SQLite
- * store) keeps the session in its own database, which the plugin cannot
- * delete. Either way the member is reported as failed — never as deleted.
+ * store) keeps the session in its database, whose rows are erased separately
+ * by {@link eraseSegmentStore}. Either way the member is reported as failed
+ * when the backend still reports it — never as deleted.
  * A pending, never-materialized JSONL session reports no location and passes.
  * @param {Set<string>} payloadFailed - members already failed; extended in place.
  */
 async function verifyNotStored(ctx, members, payloadFailed, errors) {
   const persistence = serviceOf(ctx, 'sessionPersistence')
   if (typeof persistence?.stat !== 'function') return
-  const fileBacked = typeof persistence.root === 'string'
+  const fileBacked = typeof persistence.root === 'string' && typeof persistence.sqlite?.path !== 'string'
   for (const id of members) {
     if (payloadFailed.has(id)) continue
     let still
@@ -641,7 +648,7 @@ async function verifyNotStored(ctx, members, payloadFailed, errors) {
       step: 'still-stored',
       message: typeof still.location?.path === 'string'
         ? `会话数据仍在 ${still.location.path}`
-        : '会话持久化后端仍保存着这个会话（非 JSONL 存储，本插件无法删除）',
+        : '会话持久化后端仍保存着这个会话（存储清理未完成）',
     })
   }
 }
@@ -693,6 +700,55 @@ async function eraseSpill(sessionId, options, errors) {
     }
   }
   return removed
+}
+
+/* ------------------------------------------------------------------------ *
+ * Opt-in SQLite Segment store (DSH 0.3+)
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Erase one member from the SQLite Segment store when the profile uses it.
+ * A JSONL profile (the default) is a no-op; an unknown backend/schema is
+ * refused before anything is written. See segment-store.js for the order and
+ * the fork-safe row selection.
+ * @param {object} ctx - the Host plugin context.
+ * @param {string} sessionId - the member to erase.
+ * @returns {Promise<{ ok: boolean, supported: boolean, backend: string, removed: string[], detail: string }>} outcome.
+ */
+async function eraseSegmentStore(ctx, sessionId) {
+  const persistence = serviceOf(ctx, 'sessionPersistence')
+  const paths = segmentStorePaths(persistence, dshHome(), sessionId)
+  let outcome
+  try {
+    outcome = await eraseSegmentSession(paths, sessionId, opLog)
+  } catch (error) {
+    outcome = { ok: false, supported: true, backend: 'unknown', removed: [], detail: `segment cleanup threw: ${messageOf(error)}` }
+  }
+  await opLog(`segment 段库 backend=${outcome.backend} supported=${outcome.supported} ${sessionId}: ok=${outcome.ok} ${outcome.detail}`)
+  return outcome
+}
+
+/**
+ * One response-facing shape for all members of a deletion. `members` keeps the
+ * per-session outcome; the top-level summary mirrors a single-member result so
+ * callers/tests do not need to special-case a subtree.
+ * @param {Array<object>} outcomes - per-member outcomes with `sessionId`.
+ * @returns {object} aggregate for the `/delete` body.
+ */
+function summarizeSegmentStore(outcomes) {
+  const firstFailure = outcomes.find((outcome) => outcome.ok !== true)
+  const backends = [...new Set(outcomes.map((outcome) => outcome.backend))]
+  const details = [...new Set(outcomes.map((outcome) => outcome.detail))]
+  return {
+    ok: firstFailure === undefined,
+    supported: outcomes.every((outcome) => outcome.supported === true),
+    backend: backends.length === 1 ? backends[0] : (backends.join('+') || 'unknown'),
+    detail: firstFailure !== undefined
+      ? firstFailure.detail
+      : details.length === 0 ? 'no-session' : details.length === 1 ? details[0] : 'mixed',
+    removed: outcomes.flatMap((outcome) => (Array.isArray(outcome.removed) ? outcome.removed : [])),
+    members: outcomes.map(({ sessionId, ok, supported, backend, detail }) => ({ sessionId, ok, supported, backend, detail })),
+  }
 }
 
 /* ------------------------------------------------------------------------ *
@@ -1031,6 +1087,7 @@ async function deleteSession(ctx, state, rootId, stopActivity) {
   // 6. Durable payload, per member.
   const removedPaths = []
   const payloadFailed = new Set()
+  const segmentOutcomes = []
   for (const id of members) {
     for (const dir of await sessionDirsOf(ctx, id, headers.get(id), locations?.get(id))) {
       try {
@@ -1043,6 +1100,13 @@ async function deleteSession(ctx, state, rootId, stopActivity) {
     }
     removedPaths.push(...(await eraseProjcache(ctx, id, options, errors)))
     removedPaths.push(...(await eraseSpill(id, options, errors)))
+    const segment = await eraseSegmentStore(ctx, id)
+    segmentOutcomes.push({ sessionId: id, ...segment })
+    if (Array.isArray(segment.removed)) removedPaths.push(...segment.removed)
+    if (!segment.ok) {
+      payloadFailed.add(id)
+      errors.push({ sessionId: id, step: 'segment-store', message: segment.detail })
+    }
   }
   await verifyNotStored(ctx, members, payloadFailed, errors)
 
@@ -1084,6 +1148,7 @@ async function deleteSession(ctx, state, rootId, stopActivity) {
       autoResume,
       unloaded,
       resident: stillResident,
+      segmentStore: summarizeSegmentStore(segmentOutcomes),
       ...(worktreeCleanup.length === 0 ? {} : { worktreeCleanup }),
       ...(archiveSkipped.length === 0 ? {} : { archiveSkipped }),
       live: stillResident.includes(rootId),

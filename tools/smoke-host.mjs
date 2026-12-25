@@ -42,6 +42,8 @@
 //   13 side conversations go with their source; rewind children / forks stay
 //   14 auto-resume markers of members are dropped, others kept
 //   15 (0.3) route auth `required`, owner-only principal, unarchiving event
+//   18 SQLite Segment store: JSONL is untouched, SQLite rows/marker are erased,
+//      and a mismatched marker fails the delete instead of claiming success
 import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, chmodSync, statSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { zstdCompressSync } from 'node:zlib'
@@ -1095,6 +1097,147 @@ if (IS_03) {
   await del(top())
   await sleep(80)
   check('[12] past 1 MiB the log rotates to .1', existsSync(`${LOG}.1`) && statSync(LOG).size < 64 * 1024)
+}
+
+/* ------------------------------------------------------------------------ *
+ * 18. SQLite Segment store (opt-in DSH 0.3+ backend)
+ * ------------------------------------------------------------------------ */
+{
+  const J = addSession(top())
+  const jsonl = await del(J)
+  check('[18] JSONL delete names backend=jsonl / not-enabled and creates no Segment store',
+    jsonl.status === 200 && jsonl.body?.ok === true &&
+    jsonl.body?.segmentStore?.ok === true && jsonl.body?.segmentStore?.backend === 'jsonl' &&
+    jsonl.body?.segmentStore?.detail === 'not-enabled' && !existsSync(join(ROOT, '.segments')),
+    JSON.stringify(jsonl.body?.segmentStore))
+
+  let DatabaseSync
+  try {
+    ({ DatabaseSync } = await import('node:sqlite'))
+  } catch (error) {
+    console.log(`SKIP  [18] SQLite Segment store case: node:sqlite unavailable (${error?.message ?? error})`)
+  }
+  if (DatabaseSync !== undefined) {
+    const SEG_ROOT = join(FAKE_HOME, 'sqlite-sessions')
+    const SEG_DIR = join(SEG_ROOT, '.segments')
+    const SEG_DB = join(SEG_DIR, 'sessions.sqlite')
+    const markerOf = (id) => join(SEG_DIR, `${createHash('sha256').update(id).digest('hex')}.json`)
+    const SQL = top()
+    const SQL_CHILD = bare()
+    const SQL_BAD = top()
+    const SQL_KEEP = top()
+    const SQL_HEADER = { type: 'session', version: 4, id: SQL, cwd: WORK, createdAt: Date.now(), isSeeded: false }
+    const CHILD_HEADER = { ...SQL_HEADER, id: SQL_CHILD, parentSession: SQL, origin: 'subagent', delegationDepth: 1, isSeeded: true }
+    const BAD_HEADER = { ...SQL_HEADER, id: SQL_BAD }
+    const KEEP_HEADER = { ...SQL_HEADER, id: SQL_KEEP }
+    mkdirSync(SEG_DIR, { recursive: true })
+    const seed = new DatabaseSync(SEG_DB)
+    seed.exec(`
+      PRAGMA user_version = 3;
+      PRAGMA application_id = 1146310723;
+      CREATE TABLE sessions (
+        session_key INTEGER PRIMARY KEY,
+        session_id TEXT NOT NULL UNIQUE,
+        head_segment_id INTEGER NOT NULL,
+        header TEXT
+      );
+      CREATE TABLE segments (segment_id INTEGER PRIMARY KEY, parent_id INTEGER);
+      CREATE TABLE events (event_no INTEGER PRIMARY KEY, segment_id INTEGER NOT NULL);
+      CREATE TRIGGER events_no_delete BEFORE DELETE ON events
+        BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
+      CREATE TABLE segment_paths (segment_id INTEGER NOT NULL, member_id INTEGER NOT NULL, PRIMARY KEY (segment_id, member_id));
+      CREATE TRIGGER paths_no_delete BEFORE DELETE ON segment_paths
+        BEGIN SELECT RAISE(ABORT, 'segment ancestry is immutable'); END;
+      CREATE TABLE cold_segments (segment_id INTEGER PRIMARY KEY, archive TEXT NOT NULL, sha256 TEXT, bytes INTEGER);
+      INSERT INTO sessions VALUES (1, '${SQL}', 1, '${JSON.stringify(SQL_HEADER).replaceAll("'", "''")}');
+      INSERT INTO sessions VALUES (2, '${SQL_CHILD}', 2, '${JSON.stringify(CHILD_HEADER).replaceAll("'", "''")}');
+      INSERT INTO sessions VALUES (3, '${SQL_BAD}', 3, '${JSON.stringify(BAD_HEADER).replaceAll("'", "''")}');
+      INSERT INTO sessions VALUES (4, '${SQL_KEEP}', 4, '${JSON.stringify(KEEP_HEADER).replaceAll("'", "''")}');
+      INSERT INTO segments VALUES (1, NULL);
+      INSERT INTO segments VALUES (2, NULL);
+      INSERT INTO segments VALUES (3, NULL);
+      INSERT INTO segments VALUES (4, NULL);
+      INSERT INTO segment_paths VALUES (1, 1);
+      INSERT INTO segment_paths VALUES (2, 2);
+      INSERT INTO segment_paths VALUES (3, 3);
+      INSERT INTO segment_paths VALUES (4, 4);
+      INSERT INTO events VALUES (1, 1);
+      INSERT INTO events VALUES (2, 2);
+      INSERT INTO events VALUES (3, 3);
+      INSERT INTO events VALUES (4, 4);
+    `)
+    seed.close()
+    writeFileSync(markerOf(SQL), JSON.stringify({ id: SQL, database: SEG_DB }) + '\n')
+    writeFileSync(markerOf(SQL_CHILD), JSON.stringify({ id: SQL_CHILD, database: SEG_DB }) + '\n')
+    // This record names a different session: cleanup must refuse before touching rows.
+    writeFileSync(markerOf(SQL_BAD), JSON.stringify({ id: top(), database: SEG_DB }) + '\n')
+    writeFileSync(markerOf(SQL_KEEP), JSON.stringify({ id: SQL_KEEP, database: SEG_DB }) + '\n')
+
+    // The live SQLite provider exposes rootPath/directory/sqlite.path; JSONL only has root.
+    const sqliteHeaders = new Map([[SQL, SQL_HEADER], [SQL_CHILD, CHILD_HEADER], [SQL_BAD, BAD_HEADER], [SQL_KEEP, KEEP_HEADER]])
+    const sqlitePersistence = {
+      rootPath: SEG_ROOT,
+      directory: SEG_DIR,
+      sqlite: { path: SEG_DB },
+      async list() { return [...sqliteHeaders.values()].map((header) => ({ header, revision: 'r' })) },
+      async stat(id) {
+        const db = new DatabaseSync(SEG_DB, { readOnly: true })
+        try {
+          const row = db.prepare('SELECT 1 AS x FROM sessions WHERE session_id = ?').get(id)
+          return row === undefined ? undefined : { header: sqliteHeaders.get(id), revision: 'r' }
+        } finally { db.close() }
+      },
+    }
+    for (const id of [SQL, SQL_CHILD, SQL_BAD]) {
+      headers.set(id, sqliteHeaders.get(id))
+      registry.knownIds.add(id)
+      wsRecord().sessionIds.unshift(id)
+    }
+    routes.clear()
+    mod.apply(makeCtx({ sessionPersistence: sqlitePersistence }), OPTIONS)
+    await sleep(40) // let startup prune finish before the rows are deleted
+
+    const res = await del(SQL)
+    check('[18] SQLite-backed delete succeeds and reports backend=sqlite / removed',
+      res.status === 200 && res.body?.ok === true && res.body?.deleted?.includes(SQL) && res.body?.deleted?.includes(SQL_CHILD) &&
+      res.body?.segmentStore?.ok === true && res.body?.segmentStore?.backend === 'sqlite' &&
+      res.body?.segmentStore?.detail === 'removed' && res.body?.segmentStore?.members?.length === 2,
+      JSON.stringify(res.body?.segmentStore ?? res.body))
+    const sqliteVerify = new DatabaseSync(SEG_DB, { readOnly: true })
+    const sqliteRows = sqliteVerify.prepare('SELECT session_id FROM sessions ORDER BY session_key').all().map((row) => row.session_id)
+    sqliteVerify.close()
+    check('[18] SQLite delete removes both routing markers and both session rows',
+      !existsSync(markerOf(SQL)) && !existsSync(markerOf(SQL_CHILD)) &&
+      !existsSync(`${markerOf(SQL)}.deleting`) && sqliteRows.length === 2 &&
+      sqliteRows.includes(SQL_BAD) && sqliteRows.includes(SQL_KEEP) &&
+      !sqliteRows.includes(SQL) && !sqliteRows.includes(SQL_CHILD),
+      JSON.stringify(sqliteRows))
+    check('[18] SQLite delete reports the removed Segment row as a payload path',
+      Array.isArray(res.body?.removedPaths) && res.body.removedPaths.includes('segments(1)'), JSON.stringify(res.body?.removedPaths))
+
+    const bad = await del(SQL_BAD)
+    check('[18] a marker owned by another session fails the delete honestly',
+      bad.status === 200 && bad.body?.ok === false && !bad.body?.deleted?.includes(SQL_BAD) &&
+      bad.body?.segmentStore?.ok === false && bad.body?.segmentStore?.backend === 'sqlite' &&
+      bad.body?.errors?.some((entry) => entry.sessionId === SQL_BAD && entry.step === 'segment-store'),
+      JSON.stringify({ ok: bad.body?.ok, deleted: bad.body?.deleted, errors: bad.body?.errors, seg: bad.body?.segmentStore }))
+    check('[18] the foreign marker is left intact for a retry', existsSync(markerOf(SQL_BAD)))
+    const sqliteAfter = new DatabaseSync(SEG_DB, { readOnly: true })
+    const afterRows = sqliteAfter.prepare('SELECT session_id FROM sessions ORDER BY session_key').all().map((row) => row.session_id)
+    check('[18] the failed marker case leaves the database untouched',
+      JSON.stringify(afterRows) === JSON.stringify([SQL_BAD, SQL_KEEP]), JSON.stringify(afterRows))
+    sqliteAfter.close()
+
+    for (const id of [SQL, SQL_CHILD, SQL_BAD]) {
+      headers.delete(id)
+      registry.knownIds.delete(id)
+    }
+    wsRecord().sessionIds = wsRecord().sessionIds.filter((id) => id !== SQL && id !== SQL_CHILD && id !== SQL_BAD)
+    registry.state = {
+      ...registry.state,
+      archivedSessionIds: registry.state.archivedSessionIds.filter((id) => id !== SQL && id !== SQL_CHILD && id !== SQL_BAD),
+    }
+  }
 }
 
 rmSync(FAKE_HOME, { recursive: true, force: true })

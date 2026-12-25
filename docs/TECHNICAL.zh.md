@@ -33,7 +33,7 @@
 3. **清理绑定状态**：移除成员绑定的提醒（活动中的由归档 / 停止流程处理；残留的通过 0.2.1 的 `schedule.delete` 或 0.2.2+ 的 `schedule.edit({ action: 'delete' })` 删除），并删除它们的 `session_auto_resume` `running` 标记。这两步是 fail-soft：失败只记日志，不阻塞主删除。
 4. **卸载驻留成员**：先 `flush`，再按叶节点优先用 `SessionStore.liveEntryFor(session)` + `detachEntered(entry)` 卸载。该过程发出 `session/disposed` → `api-session/removed`，浏览器据此移除行，日志写入器也会关闭，对话记录不会再被重新落盘。
 5. **移出工作区成员**：对每个成员调用工作区实体的 `detachSession`。注册表访问只走公开 API，从不直接写工作区注册表的存储域。
-6. **擦除落盘数据**：删除成员的会话目录（从持久化后端的 `root`、listing 的 `location` 或根目录扫描定位）、`session_projcache` 活动域记录及备份文件、临时目录下的溢出目录。失败会重试，最后用 `sessionPersistence.stat` 验证会话确实不存在。
+6. **擦除落盘数据**：删除成员的会话目录（从持久化后端的 `root` / `rootPath`、listing 的 `location` 或根目录扫描定位）、`session_projcache` 活动域记录及备份文件、临时目录下的溢出目录；profile 启用了 DSH 0.3+ 的 SQLite 段库时，还要先校验 schema，再清除该成员的路由标记、独占 Segment、事件、派生表、路径与冷归档（分叉共享的 Segment 保留，未知 schema 不动）。失败会重试，最后用 `sessionPersistence.stat` 验证会话确实不存在。
 7. **收尾**：对确认完整删除的成员调用 `unarchiveSession`。官方 worktree 回收仍在排队的成员保持归档，待后台回收完成后再取消归档；仍驻留或仍被存储报告的成员保持归档，并如实记为隐藏降级或失败。
 
 ### 停止与超时
@@ -51,7 +51,7 @@
 ### 失败与降级状态
 
 - **隐藏降级**：落盘数据已经擦除，但驻留会话没能卸载（或内部卸载能力不可用）。成员保持归档 / 隐藏，结果报告 `hidden`；切到「显示已归档」还能看到，重启 DSH 后彻底消失。
-- **仍在存储中**：对于没有逐会话目录的后端（例如某些 SQLite 配置），`stat` 仍报告会话存在。这是错误（`still-stored`），不是隐藏成功；会话保持归档，响应 `ok: false`。
+- **仍在存储中**：删除后 `sessionPersistence.stat` 仍报告会话存在，或 SQLite 段库清理失败（未知 schema、marker 不匹配、数据库被锁等）。这是错误（`still-stored` 或更具体的 `segment-store`），不是隐藏成功；会话保持归档，响应 `ok: false`。
 - **部分失败**：失败的成员留在列表或归档中，并在错误详情里列出。客户端保留清理面板供重试。只有该组最新快照中的全部成员都被完整删除、没有失败或隐藏时才会注销分组；否则保留分组并提示原因。
 
 ### 日志与启动清理

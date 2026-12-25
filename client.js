@@ -77,6 +77,7 @@ window.__ModuleLoader__.load({
         cleanupSelectAria: '选择整个「{title}」分组',
         cleanupSummary: '共有 {groups} 个分组，{sessions} 个会话',
         cleanupSelectedSummary: '已选 {sessions} 个会话（涉及 {groups} 个分组）',
+        cleanupSelectedNone: '勾选会话后可批量删除',
         cleanupSelectionAria: '已选会话的批量操作',
         cleanupClearSelection: '取消选择',
         cleanupBatchDelete: '批量删除…',
@@ -175,6 +176,7 @@ window.__ModuleLoader__.load({
         cleanupSelectAria: 'Select all of “{title}”',
         cleanupSummary: '{groups} groups, {sessions} sessions in total',
         cleanupSelectedSummary: '{sessions} selected across {groups} groups',
+        cleanupSelectedNone: 'Select sessions to delete them in bulk',
         cleanupSelectionAria: 'Bulk actions for selected sessions',
         cleanupClearSelection: 'Clear selection',
         cleanupBatchDelete: 'Delete selected…',
@@ -274,6 +276,32 @@ window.__ModuleLoader__.load({
 .dsh-sd-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .dsh-sd-title-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; color: var(--dsw-alias-state-business-primary); }
 .dsh-sd-title { margin: 0; min-width: 0; font-size: 24px; line-height: 34px; font-weight: 600; letter-spacing: -.2px; color: var(--dsw-alias-label-primary); }
+.dsh-sd-head-actions { display: flex; flex: none; align-items: center; gap: 6px; margin-left: auto; }
+.dsh-sd-help, .dsh-sd-close {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.dsh-sd-help { text-decoration: none; }
+@media (hover: hover) {
+  .dsh-sd-help:hover, .dsh-sd-close:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+}
+.dsh-sd-close:active:not(:disabled) { background: var(--dsw-alias-interactive-bg-active); }
+.dsh-sd-close:disabled { opacity: .4; cursor: not-allowed; }
 .dsh-sd-desc { margin: 10px 0 0; font-size: 14px; line-height: 22px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
 .dsh-sd-summary {
   display: flex;
@@ -533,51 +561,30 @@ window.__ModuleLoader__.load({
     background: var(--dsw-alias-interactive-bg-hover-danger);
   }
 }
-.dsh-sd-btn:focus-visible, .dsh-sd-icon-btn:focus-visible, .dsh-sd-learn:focus-visible, .dsh-sd-foot:focus-visible, .dsh-sd-expander:focus-visible {
+.dsh-sd-btn:focus-visible, .dsh-sd-icon-btn:focus-visible, .dsh-sd-help:focus-visible, .dsh-sd-close:focus-visible, .dsh-sd-foot:focus-visible, .dsh-sd-expander:focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary);
   outline-offset: 2px;
 }
 .dsh-sd-panel-footer {
   display: flex;
   flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 6px;
-  padding: 14px 32px 16px;
-  border-top: 1px solid var(--dsw-alias-border-l2);
-}
-.dsh-sd-bulkbar {
-  display: flex;
-  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  margin: 0 32px 12px;
-  padding: 8px 10px 8px 14px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 22%, var(--dsw-alias-border-l2));
-  border-radius: var(--dsw-radius-md);
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, var(--dsw-alias-bg-layer-2));
+  min-height: 62px;
+  padding: 12px 32px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+  transition: background-color 140ms ease;
+}
+.dsh-sd-panel-footer[data-selected="true"] {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 5%, transparent);
 }
 .dsh-sd-bulk-summary { flex: 1; min-width: 150px; color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 500; line-height: 20px; font-variant-numeric: tabular-nums; }
+.dsh-sd-bulk-summary[data-empty="true"] { color: var(--dsw-alias-label-tertiary); font-weight: 400; }
 .dsh-sd-bulk-summary strong { color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 82%, var(--dsw-alias-label-primary)); font-weight: 600; }
-.dsh-sd-bulkbar .dsh-sd-btn { height: 34px; min-width: auto; padding: 0 12px; font-size: 13px; }
-.dsh-sd-bulkbar .dsh-sd-btn-quiet { padding: 0 8px; }
-.dsh-sd-learn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 2px;
-  border-radius: var(--dsw-radius-sm);
-  color: var(--dsw-alias-link);
-  font-size: 13.5px;
-  line-height: 22px;
-  text-decoration: none;
-  cursor: pointer;
-}
-.dsh-sd-learn:hover { text-decoration: underline; text-underline-offset: 3px; }
-.dsh-sd-learn-icon { display: inline-flex; align-items: center; color: var(--dsw-alias-label-tertiary); }
+.dsh-sd-panel-footer .dsh-sd-btn { height: 34px; min-width: auto; padding: 0 12px; font-size: 13px; }
+.dsh-sd-panel-footer .dsh-sd-btn-quiet { padding: 0 8px; }
 .dsh-sd-confirm { width: min(560px, calc(100vw - 40px)); max-height: min(calc(100dvh - 48px), 680px); }
 .dsh-sd-confirm-body {
   display: flex;
@@ -783,10 +790,9 @@ window.__ModuleLoader__.load({
   .dsh-sd-panel { width: 100%; max-height: calc(100dvh - 32px); }
   .dsh-sd-panel-head { padding: 22px 20px 14px; }
   .dsh-sd-groups { padding: 0 20px 8px; }
-  .dsh-sd-bulkbar { margin: 0 20px 12px; padding: 10px 12px; }
+  .dsh-sd-panel-footer { padding: 12px 20px; }
   .dsh-sd-bulk-summary { flex-basis: 100%; }
-  .dsh-sd-bulkbar .dsh-sd-btn { flex: 1; }
-  .dsh-sd-panel-footer { padding: 14px 20px 16px; }
+  .dsh-sd-panel-footer .dsh-sd-btn { flex: 1; }
   .dsh-sd-title { font-size: 21px; line-height: 30px; }
   .dsh-sd-group { gap: 10px; padding: 10px 10px 10px 13px; }
   .dsh-sd-session-list { margin-left: 28px; padding-left: 10px; }
@@ -800,6 +806,12 @@ window.__ModuleLoader__.load({
 }
 @media (max-width: 480px) {
   .dsh-sd-path { display: none; }
+}
+@media (max-width: 360px) {
+  .dsh-sd-heading { gap: 8px; }
+  .dsh-sd-title { font-size: 20px; line-height: 28px; }
+  .dsh-sd-group { gap: 6px; padding: 9px 8px 9px 10px; }
+  .dsh-sd-group .dsh-sd-count-pill { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dsh-sd-overlay, .dsh-sd-dialog, .dsh-sd-toast { animation: none; }
@@ -1169,6 +1181,13 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function CloseIcon({ size = 20, strokeWidth = 1.8 }) {
+      return h(SvgBase, { size, strokeWidth },
+        h('path', { d: 'm6 6 12 12' }),
+        h('path', { d: 'M18 6 6 18' }),
+      )
+    }
+
     function AlertTriangleIcon({ size = 18, strokeWidth = 1.8 }) {
       return h(SvgBase, { size, strokeWidth },
         h('path', { d: 'M10.3 4.1 3 16.8A2 2 0 0 0 4.7 19.8h14.6a2 2 0 0 0 1.7-3L13.7 4.1a2 2 0 0 0-3.4 0Z' }),
@@ -1206,19 +1225,20 @@ window.__ModuleLoader__.load({
      * Theme-aware selection checkbox: a transparent native input supplies
      * keyboard behavior and screen-reader state, while the visible box mirrors
      * checked and indeterminate states. `children` becomes its clickable label.
-     * @param {{ checked?: boolean, indeterminate?: boolean, disabled?: boolean, ariaLabel: string, title?: string, className?: string, children?: any, onChange: (checked: boolean) => void }} props
+     * @param {{ checked?: boolean, indeterminate?: boolean, disabled?: boolean, ariaLabel: string, title?: string, className?: string, children?: any, inputRef?: React.RefObject<HTMLInputElement>, onChange: (checked: boolean) => void }} props
      */
-    function SelectionCheckbox({ checked = false, indeterminate = false, disabled = false, ariaLabel, title, className = '', children, onChange }) {
-      const inputRef = React.useRef(null)
+    function SelectionCheckbox({ checked = false, indeterminate = false, disabled = false, ariaLabel, title, className = '', children, inputRef, onChange }) {
+      const internalRef = React.useRef(null)
+      const resolvedRef = inputRef ?? internalRef
       React.useEffect(() => {
-        if (inputRef.current !== null) inputRef.current.indeterminate = indeterminate
-      }, [indeterminate])
+        if (resolvedRef.current !== null) resolvedRef.current.indeterminate = indeterminate
+      }, [indeterminate, resolvedRef])
       return h('label', {
         className: `dsh-sd-checkbox${disabled ? ' is-disabled' : ''}${className !== '' ? ` ${className}` : ''}`,
         title,
       },
         h('input', {
-          ref: inputRef,
+          ref: resolvedRef,
           type: 'checkbox',
           className: 'dsh-sd-checkbox-input',
           checked,
@@ -1836,6 +1856,7 @@ window.__ModuleLoader__.load({
       const [selectedSessionIds, setSelectedSessionIds] = React.useState(() => new Set())
       const [expandedKeys, setExpandedKeys] = React.useState(() => new Set())
       const dialogRef = React.useRef(null)
+      const selectAllRef = React.useRef(null)
       const runningRef = React.useRef(false)
 
       React.useEffect(() => {
@@ -2161,6 +2182,10 @@ window.__ModuleLoader__.load({
         setError(null)
         setBusy(null)
         setSelectedSessionIds((previous) => (previous.size === 0 ? previous : new Set()))
+        // The Clear button unmounts with the selection; keep keyboard users
+        // anchored to the select-all checkbox instead of dropping to <body>.
+        const selectAll = selectAllRef.current
+        if (selectAll instanceof HTMLInputElement) selectAll.focus({ preventScroll: true })
       }
       const toggleSelectAll = () => {
         if (sessions.length === 0) return
@@ -2389,6 +2414,25 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dsh-sd-heading' },
             h('span', { className: 'dsh-sd-title-icon' }, h(TrashIcon, { size: 31, strokeWidth: 1.6 })),
             h('h2', { id: 'dsh-sd-cleanup-title', className: 'dsh-sd-title' }, t('cleanupTitle')),
+            h('div', { className: 'dsh-sd-head-actions' },
+              h('a', {
+                className: 'dsh-sd-help',
+                href: t('cleanupLearnMoreHref'),
+                target: '_blank',
+                rel: 'noopener noreferrer',
+                title: t('cleanupLearnMore'),
+                'aria-label': t('cleanupLearnMore'),
+              }, h(HelpCircleIcon, { size: 19 })),
+              h('button', {
+                type: 'button',
+                className: 'dsh-sd-close',
+                disabled: working,
+                title: t('cleanupClose'),
+                'aria-label': t('cleanupClose'),
+                'data-autofocus': 'true',
+                onClick: () => { if (!working) publishCleanup({ open: false }) },
+              }, h(CloseIcon, { size: 20, strokeWidth: 1.8 })),
+            ),
           ),
           h('p', { id: 'dsh-sd-cleanup-desc', className: 'dsh-sd-desc' }, t('cleanupDesc')),
           h('div', { className: 'dsh-sd-summary' },
@@ -2396,6 +2440,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'dsh-sd-summary-text' }, summaryParts),
             h(SelectionCheckbox, {
               className: 'dsh-sd-select-all',
+              inputRef: selectAllRef,
               checked: allSelected,
               indeterminate: someSelected,
               disabled: sessions.length === 0,
@@ -2415,44 +2460,40 @@ window.__ModuleLoader__.load({
             )
             : groupRows,
         ),
-        selectedSessions.length > 0
-          ? h('div', { className: 'dsh-sd-bulkbar', role: 'region', 'aria-label': t('cleanupSelectionAria') },
-            h('div', { className: 'dsh-sd-bulk-summary' }, selectedSummaryParts),
-            h('button', {
-              type: 'button',
-              className: 'dsh-sd-btn dsh-sd-btn-quiet',
-              disabled: working,
-              onClick: clearSelection,
-            }, t('cleanupClearSelection')),
-            h('button', {
-              type: 'button',
-              className: 'dsh-sd-btn dsh-sd-btn-danger',
-              disabled: working,
-              title: t('cleanupBatchDeleteAria', { groups: selectedGroups.length, sessions: selectedSessionCount }),
-              onClick: openBatchConfirm,
-            },
-              h(TrashIcon, { size: 16, strokeWidth: 1.8 }),
-              t('cleanupBatchDelete'),
-            ),
-          )
-          : null,
-        h('div', { className: 'dsh-sd-panel-footer' },
-          h('a', {
-            className: 'dsh-sd-learn',
-            href: t('cleanupLearnMoreHref'),
-            target: '_blank',
-            rel: 'noopener noreferrer',
-            title: t('cleanupLearnMore'),
-          },
-            h('span', { className: 'dsh-sd-learn-icon' }, h(HelpCircleIcon, { size: 17 })),
-            h('span', null, t('cleanupLearnMore')),
-          ),
-          h('button', {
-            type: 'button',
-            className: 'dsh-sd-btn',
-            'data-autofocus': 'true',
-            onClick: () => publishCleanup({ open: false }),
-          }, t('cleanupClose')),
+        h('div', {
+          className: 'dsh-sd-panel-footer',
+          role: selectedSessions.length > 0 ? 'region' : undefined,
+          'aria-label': selectedSessions.length > 0 ? t('cleanupSelectionAria') : undefined,
+          'data-selected': selectedSessions.length > 0 ? 'true' : undefined,
+        },
+          // One persistent live region: the empty hint and the count summary
+          // replace each other's content, so both directions are announced.
+          h('div', {
+            className: 'dsh-sd-bulk-summary',
+            'aria-live': 'polite',
+            'aria-atomic': 'true',
+            'data-empty': selectedSessions.length > 0 ? undefined : 'true',
+          }, selectedSessions.length > 0 ? selectedSummaryParts : t('cleanupSelectedNone')),
+          selectedSessions.length > 0
+            ? h(React.Fragment, null,
+              h('button', {
+                type: 'button',
+                className: 'dsh-sd-btn dsh-sd-btn-quiet',
+                disabled: working,
+                onClick: clearSelection,
+              }, t('cleanupClearSelection')),
+              h('button', {
+                type: 'button',
+                className: 'dsh-sd-btn dsh-sd-btn-danger',
+                disabled: working,
+                title: t('cleanupBatchDeleteAria', { groups: selectedGroups.length, sessions: selectedSessionCount }),
+                onClick: openBatchConfirm,
+              },
+                h(TrashIcon, { size: 16, strokeWidth: 1.8 }),
+                t('cleanupBatchDelete'),
+              ),
+            )
+            : null,
         ),
       )
 

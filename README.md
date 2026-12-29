@@ -117,7 +117,7 @@ The trash icon at the right of the **Workspaces** header opens **Clean session g
 
 | | |
 |---|---|
-| DeepSeek Harness | **0.4 only**: `package.json` declares `engines.dsh: "^0.4.0-rc.1"`. Verified against the desktop `0.4.0-rc.1` install with the real-install contract and HTTP smokes; 0.2 / 0.3 are no longer supported |
+| DeepSeek Harness | **DSH 0.4.0-rc.1 and later 0.4.x releases** (`package.json` declares `engines.dsh: "^0.4.0-rc.1"`); 0.2 and 0.3 are no longer supported. Verified against the desktop `0.4.0-rc.1` install with the real-install contract and HTTP smokes |
 | Profile | **desktop: tested and supported.** Browser-form `dsh web`: expected to work, not separately tested across versions |
 | Node | ships with the DSH runtime; no separate install needed (real-install smoke uses Node ≥ 24 or the desktop runtime's Electron Node) |
 | Capability class | UI & experience |

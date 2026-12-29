@@ -117,7 +117,7 @@ dsh plugin --profile desktop remove dsh-session-clean
 
 | | |
 |---|---|
-| DeepSeek Harness | **仅支持 0.4**：`package.json` 声明 `engines.dsh: "^0.4.0-rc.1"`。已在桌面版 `0.4.0-rc.1` 上完成真实安装契约与 HTTP 冒烟验证；不再兼容 0.2 / 0.3 |
+| DeepSeek Harness | **支持 DSH 0.4.0-rc.1 及以上的 0.4.x 版本**（`package.json` 声明 `engines.dsh: "^0.4.0-rc.1"`）；不再支持 0.2 / 0.3。已在桌面版 `0.4.0-rc.1` 上完成真实安装契约与 HTTP 冒烟验证 |
 | Profile | **desktop：已实测、正式支持。** 浏览器形态 `dsh web`：按设计可用，但尚未跨版本单独实测 |
 | Node | 随 DSH 运行时提供，无需单独安装（真实安装冒烟使用 Node ≥ 24 或桌面运行时的 Electron Node） |
 | 能力分类 | 界面与体验 |

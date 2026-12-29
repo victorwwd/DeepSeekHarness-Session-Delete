@@ -61,7 +61,7 @@
 
 ## 兼容性与测试
 
-- **仅支持 DSH 0.4**：`package.json` 声明 `engines.dsh: "^0.4.0-rc.1"`，0.2 / 0.3 的兼容分支已移除。已核对 0.4 的 `workspace/session-stop`（`{ sessionIds }`）、`engines.dsh` 校验、`connection:authentication` 服务键、`AgentHandle` 生命周期与官方 `workspaceRegistry.deleteSession()` 的现状。
+- **支持 DSH 0.4.0-rc.1 及以上的 0.4.x 版本**（`package.json` 声明 `engines.dsh: "^0.4.0-rc.1"`）；0.2 / 0.3 的兼容分支已移除，不再支持。已核对 0.4 的 `workspace/session-stop`（`{ sessionIds }`）、`engines.dsh` 校验、`connection:authentication` 服务键、`AgentHandle` 生命周期与官方 `workspaceRegistry.deleteSession()` 的现状。
 - 官方 0.4 提供了 `workspaceRegistry.deleteSession()`，但 0.4.0-rc.1 的 Web Agent 控制器仍丢弃调用方拥有的 `AgentHandle`，且没有任何 `session-stop` 监听器会释放普通 Web Agent 的写句柄；SQLite 持久化后端的 `capabilities().delete` 也是 `false`。因此插件保留自己的有序删除流水线（并额外清理提醒、自动续跑标记、投影缓存、溢出目录与 SQLite 段库行），没有改用官方 `deleteSession`。
 - `npm test` 依次运行：声明校验、0.4 宿主契约套件、SQLite 段库套件、客户端纯函数套件，以及两个真实安装冒烟。
 - 真实安装冒烟（`tools/smoke-real-dsh.mjs`、`tools/smoke-real-http.mjs`）在普通 Node 找不到 DSH 安装时会打印 `SKIP` 并以 0 退出；只有真正执行时才代表实测过安装。

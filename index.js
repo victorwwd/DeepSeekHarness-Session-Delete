@@ -77,7 +77,8 @@
  *   - the projection cache flushes its detach checkpoint asynchronously on
  *     `session/disposed`, hence the residual purge for unloaded members.
  *
- * Only DSH 0.4 is supported (package.json `engines.dsh: ^0.4.0-rc.1`).
+ * Supported DSH range: 0.4.0-rc.1 and later 0.4.x releases
+ * (package.json `engines.dsh: ^0.4.0-rc.1`); 0.2 / 0.3 are not supported.
  */
 
 import { homedir, tmpdir } from 'node:os'

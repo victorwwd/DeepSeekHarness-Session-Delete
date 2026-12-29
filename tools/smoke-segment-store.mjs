@@ -1,4 +1,4 @@
-// Smoke test for the DSH 0.3+ SQLite Segment store cleanup. It builds tiny
+// Smoke test for the DSH 0.4 SQLite Segment store cleanup. It builds tiny
 // schema-v3 fixtures in throwaway temp dirs and checks the invariants that make
 // deletion complete, fork-safe and backend-agnostic:
 //   1. the session row and its exclusive Segment/events/paths/side tables go;
@@ -27,7 +27,7 @@ const SESSION = 'session-11111111-1111-4111-8111-111111111111'
 const OTHER = 'session-22222222-2222-4222-8222-222222222222'
 /** The UUID form DSH uses for a cold archive file name. */
 const ARCHIVE = '11111111-1111-4111-8111-111111111111'
-/** `PRAGMA application_id` DSH 0.3.0-rc.5 writes into the store header (`DSPC`). */
+/** `PRAGMA application_id` DSH 0.4.0-rc.1 writes into the store header (`DSPC`). */
 const APPLICATION_ID = 0x44535043
 const markerName = (id) => `${createHash('sha256').update(id).digest('hex')}.json`
 const noop = async () => {}
@@ -47,7 +47,7 @@ const tempDir = (tag) => {
   return dir
 }
 
-/** The tables and both delete guards the cleanup touches, as DSH 0.3.0-rc.5 lays them out (simplified). */
+/** The tables and both delete guards the cleanup touches, as DSH 0.4.0-rc.1 lays them out (simplified). */
 const SCHEMA_SQL = `
     PRAGMA user_version = 3;
     CREATE TABLE sessions (

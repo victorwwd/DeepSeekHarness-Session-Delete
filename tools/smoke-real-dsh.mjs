@@ -1,4 +1,4 @@
-// Contract + smoke test against a REAL DeepSeek Harness installation.
+// Contract + smoke test against a REAL DeepSeek Harness 0.4 installation.
 //
 //   node tools/smoke-real-dsh.mjs [<DSH package dir>]
 //
@@ -52,7 +52,7 @@ const lib = async (name) => import(pathToFileURL(join(pkg(name), 'lib', 'index.j
 const { SessionStore } = await lib('dsh-session-store')
 {
   const p = SessionStore.prototype
-  check('host: ctx.sessions comes from @deepseek-ai/dsh-session-store (0.2.3-alpha.3 split)', typeof SessionStore === 'function')
+  check('host: ctx.sessions comes from @deepseek-ai/dsh-session-store', typeof SessionStore === 'function')
   check('host: SessionStore keeps get / list / flush', ['get', 'list', 'flush'].every((m) => typeof p[m] === 'function'))
   check('host: SessionStore keeps the liveEntryFor / detachEntered teardown primitive', typeof p.liveEntryFor === 'function' && typeof p.detachEntered === 'function')
 }
@@ -60,13 +60,16 @@ const { SessionStore } = await lib('dsh-session-store')
   const ws = await lib('dsh-workspace')
   const p = ws.WorkspaceRegistry.prototype
   check('host: workspaceRegistry archive / unarchive / pin / unpin / list', ['archiveSession', 'unarchiveSession', 'pinSession', 'unpinSession', 'list'].every((m) => typeof p[m] === 'function'))
+  check('host: workspaceRegistry offers the 0.4 deleteSession() (with its coded errors)', typeof p.deleteSession === 'function' && typeof ws.WorkspaceSessionDeleteUnsupportedError === 'function')
   check('host: workspaceRegistry archived / pinned id getters', ['archivedSessionIds', 'pinnedSessionIds'].every((k) => typeof Object.getOwnPropertyDescriptor(p, k)?.get === 'function'))
   check('host: registry error names the plugin matches on', new ws.WorkspaceActiveSessionError('s', []).name === 'WorkspaceActiveSessionError' && new ws.WorkspaceUnknownSessionError('s', 'archive').name === 'WorkspaceUnknownSessionError')
   const entity = src('dsh-workspace', 'entity.ts')
   check('host: WorkspaceEntity.detachSession and filtered sessionIds', /async detachSession\(sessionId: SessionId\)/.test(entity) && /get sessionIds\(\)/.test(entity))
   const index = src('dsh-workspace', 'index.ts')
-  check('host: archive admission events (session-activity waterfall, session-stop, archived, unarchiving)',
-    ['workspace/session-activity', 'workspace/session-stop', 'workspace/session-archived', 'workspace/session-unarchiving'].every((e) => index.includes(`'${e}'`)))
+  check('host: archive admission events (session-activity waterfall, session-stop, archived, unarchiving, deleted)',
+    ['workspace/session-activity', 'workspace/session-stop', 'workspace/session-archived', 'workspace/session-unarchiving', 'workspace/session-deleted'].every((e) => index.includes(`'${e}'`)))
+  check('host: 0.4 workspace/session-stop takes `{ sessionIds }` (not a single sessionId)',
+    /interface SessionStopRequest \{[\s\S]*?readonly sessionIds: readonly SessionId\[\]/.test(index) && /parallel\('workspace\/session-stop', \{ sessionIds: \[sessionId\] \}\)/.test(index))
 }
 {
   const { ScheduleService } = await lib('dsh-schedule')
@@ -92,7 +95,14 @@ const { SessionStore } = await lib('dsh-session-store')
   const persistence = src('dsh-session-persistence', 'index.ts')
   check('host: sessionPersistence.list() is the documented listing', /abstract list\(options\?: SessionPersistenceListOptions\)/.test(persistence))
   check('host: sessionPersistence.stat(id) answers undefined for a session that does not exist', /abstract stat\(id: SessionId, options\?: SessionPersistenceStatOptions\): Promise<SessionPersistenceSnapshot \| undefined>/.test(persistence) && /@returns the snapshot, or `undefined` when the session does not exist/.test(persistence))
-  check('host: the JSONL backend keeps its root as a plain instance field', /this\.root = resolve\(config\.root\)/.test(readFileSync(join(pkg('dsh-session-persistence-jsonl'), 'lib', 'index.js'), 'utf8')))
+  check('host: sessionPersistence exposes 0.4 capabilities() and reserveDeletion()', /abstract capabilities\(\): SessionPersistenceCapabilities/.test(persistence) && /abstract reserveDeletion\(/.test(persistence))
+  const jsonlLib = readFileSync(join(pkg('dsh-session-persistence-jsonl'), 'lib', 'index.js'), 'utf8')
+  check('host: the JSONL backend supports deletion and keeps its root as a plain instance field',
+    /capabilities\(\) \{[\s\S]{0,120}return \{ delete: true \}/.test(jsonlLib) && /this\.root = root;/.test(jsonlLib))
+  const sqlite = src('dsh-session-persistence-sqlite', 'sqlite.ts')
+  const sqliteLib = readFileSync(join(pkg('dsh-session-persistence-sqlite'), 'lib', 'index.js'), 'utf8')
+  check('host: the SQLite backend reports capabilities().delete === false (why the plugin keeps its own SQLite cleanup)', /return \{ delete: false \}/.test(sqlite) || /return \{ delete: false \}/.test(sqliteLib))
+  check('host: the SQLite backend keeps rootPath / directory / sqlite.path for its Segment store', /this\.rootPath = rootPath/.test(sqliteLib) && /this\.directory = join\(this\.rootPath, "\.segments"\)/.test(sqliteLib))
 }
 {
   const cleanup = src('dsh-spill-local', 'cleanup.ts')
@@ -105,13 +115,17 @@ const { SessionStore } = await lib('dsh-session-store')
   check("host: route auth defaults to 'required' and the handler receives the admitted peer", /auth \?\? 'required'/.test(web) && /responder\.handler\(req, res, admission\.peer\)/.test(web))
   const connection = src('dsh-client-connection', 'rpc-host.ts')
   check('host: connection.admit(request) → { peer } | { rejection }', /admit\(request: ConnectionTrustRequest\): PeerAdmission/.test(connection))
-  check("host: shipped exact routes admit only the 'owner' principal", /peer\.principal\.kind !== 'owner'/.test(connection))
+  const connectionIndex = src('dsh-client-connection', 'index.ts')
+  check('host: the connection plugin wires the 0.4 `connection:authentication` service key', /ctx\.inject\(\['connection:authentication'\]/.test(connectionIndex) && /new ConnectionAuthentication\(ctx\)/.test(connectionIndex))
 }
 {
   const agent = src('dsh-agent', 'archive-admission.ts')
   check("host: agents answer the 'turn' activity family and cancel on session-stop", agent.includes("kind: 'turn'") && agent.includes("'workspace/session-stop'"))
   const child = src('dsh-subagent', 'child-agent.ts')
   check("host: subagent sessions are origin 'subagent' + parentSession", /parentSession: parentHeader\.id/.test(child) && /origin: 'subagent'/.test(child))
+  check("host: the turn family's session-stop listener reads the 0.4 `{ sessionIds }` request", /ctx\.on\('workspace\/session-stop', \(\{ sessionIds \}\)/.test(agent))
+  const controllerAgent = src('dsh-api-session-controller', 'agent.ts')
+  check('host: API Session agents still expose the caller-owned AgentHandle via ctx.agents.create/resume', /await this\.ctx\.agents\.resume\(/.test(controllerAgent) && /await this\.ctx\.agents\.create\(/.test(controllerAgent))
   const commands = src('dsh-api-session-controller', 'commands.ts')
   check("host: side conversations are a supported persisted session origin", commands.includes("origin: request.origin, parentSession: request.sessionId") || /origin === 'side'/.test(src('dsh-session-persistence-jsonl', 'format.ts')))
   const controller = src('dsh-api-session-controller', 'index.ts')
@@ -157,7 +171,7 @@ const { SessionStore } = await lib('dsh-session-store')
   check("client: ctx.get('sessions') has refresh() and list rows { id, origin, parentId, retainedBy } in byId", /refresh\(\): Promise<void>/.test(sessions) && /byId: Record<SessionId, SessionSummary>/.test(sessions) && /parentId\?: SessionId/.test(sessions) && /origin\?: SessionOrigin/.test(sessions) && /retainedBy:/.test(sessions))
   const nav = src('dsh-client-ui-workspace', 'client/navigation.ts')
   check("client: ctx.get('uiWorkspace').startSession(workspaceId) and the 'mainView' retain source", /super\(ctx, 'uiWorkspace'\)/.test(nav) && /startSession\(workspaceId\?: WorkspaceId, options\?: StartSessionOptions\): void \{/.test(nav) && /source: 'mainView'/.test(nav))
-  const injected = ['dsh-client-ui-workspace', 'dsh-client-locale']
+  const injected = ['dsh-client-ui-workspace', 'dsh-client-ui-slots', 'dsh-client-locale']
   check('client: the injected client packages are installed and declare dsh.client',
     injected.every((name) => has(name) && JSON.parse(readFileSync(join(pkg(name), 'package.json'), 'utf8')).dsh?.client !== undefined),
     injected.filter((name) => !has(name)).join(','))

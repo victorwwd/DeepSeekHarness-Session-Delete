@@ -117,7 +117,7 @@ dsh plugin --profile desktop remove dsh-session-clean
 
 | | |
 |---|---|
-| DeepSeek Harness | 桌面版 `0.2.0-rc.2`（首发实测）；`0.2.2-rc.5`（作者日常使用）；Host 契约冒烟覆盖 `0.2.1`、`0.2.2`、`0.3.0-rc.1`；截图与界面在 `0.4.0-alpha.1` 验证 |
+| DeepSeek Harness | **仅支持 0.4**：`package.json` 声明 `engines.dsh: "^0.4.0-rc.1"`。已在桌面版 `0.4.0-rc.1` 上完成真实安装契约与 HTTP 冒烟验证；不再兼容 0.2 / 0.3 |
 | Profile | **desktop：已实测、正式支持。** 浏览器形态 `dsh web`：按设计可用，但尚未跨版本单独实测 |
 | Node | 随 DSH 运行时提供，无需单独安装（真实安装冒烟使用 Node ≥ 24 或桌面运行时的 Electron Node） |
 | 能力分类 | 界面与体验 |
@@ -141,7 +141,7 @@ dsh plugin --profile desktop remove dsh-session-clean
 
 ## 开发
 
-插件由一个客户端 bundle（`client.js`）和一个宿主模块（`index.js`）组成。`npm test` 会运行声明校验、`0.2.1` / `0.2.2` / `0.3.0-rc.1` 的宿主契约套件、客户端纯函数套件，以及两个真实安装冒烟（普通 Node 找不到 DSH 时会跳过）。
+插件由一个客户端 bundle（`client.js`）和一个宿主模块（`index.js`）组成。`npm test` 会运行声明校验、0.4 宿主契约套件、SQLite 段库套件、客户端纯函数套件，以及两个真实安装冒烟（普通 Node 找不到 DSH 时会跳过；真实 0.4 验证需用桌面运行时的 Electron Node 运行）。
 
 有关 slot / 协议、删除流水线、能力探测和日志细节，见 [docs/TECHNICAL.zh.md](docs/TECHNICAL.zh.md)；英文版见 [docs/TECHNICAL.md](docs/TECHNICAL.md)。
 

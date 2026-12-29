@@ -19,10 +19,7 @@
  * every `origin: 'side'` side conversation, which DSH hides from the sidebar
  * and lists only from its source session, so it would be orphaned otherwise.
  * A user fork (and a `rewind` child, which is its own sidebar row) is an
- * independent conversation and is never deleted; it is only counted. 0.2.1
- * recorded forks as `parentSession` without an origin, 0.2.2 dropped
- * `parentSession` from ordinary forks — either way they sit outside the
- * subtree, and the count only reflects lineage that is still recorded.
+ * independent conversation and is never deleted; it is only counted.
  *
  * The delete path, in order:
  *
@@ -35,38 +32,52 @@
  *      session (archived sessions refuse `agent/pre-step`, so nothing can wake
  *      them mid-deletion). With `stopActivity` the plugin then waits for the
  *      activity report to drain;
- *   3. every reminder bound to a member (active AND the leftover ones —
- *      0.2.1 `inactive`, 0.2.2 `paused` / `ended`) is removed through the
- *      schedule service; a startup auto-resume marker (`session_auto_resume`
- *      `running` table) is dropped through its open domain, so a deleted
- *      session is never offered for resumption again;
+ *   3. every reminder bound to a member (active AND leftover `paused` /
+ *      `ended` rows) is removed through the schedule service's
+ *      `edit({ id, action: 'delete' })`; a startup auto-resume marker
+ *      (`session_auto_resume` `running` table) is dropped through its open
+ *      domain, so a deleted session is never offered for resumption again;
  *   4. resident members are flushed and then detached from the live store
  *      (leaf first) — the one step resting on internals, see
- *      {@link unloadLiveSession};
+ *      {@link unloadLiveSession}; because the 0.4 projection cache writes its
+ *      detach checkpoint asynchronously on `session/disposed`, every unloaded
+ *      member gets a delayed residual cache purge;
  *   5. members leave every workspace account through `WorkspaceEntity
  *      .detachSession` — never a raw storage-domain write, so the registry's
  *      cached state can never resurrect an id later;
- *   6. durable payload: the session directory (from the listing's `location`,
- *      the backend's own `locate`/`root`, or a root scan), the
+ *   6. durable payload: the session directory (from the listing's `location`
+ *      or a root scan), the
  *      `session_projcache` record, the spill directory — each removal retried
  *      a bounded number of times; and the member's rows in the opt-in DSH
- *      0.3+ SQLite Segment store (routing marker, exclusive Segments, events,
+ *      0.4 SQLite Segment store (routing marker, exclusive Segments, events,
  *      side tables, cold archives). Then `sessionPersistence.stat` must no
  *      longer report the member, or it counts as failed;
  *   7. fully removed members are unarchived again (the registry tolerates
  *      gone ids); a member that is still resident stays archived as an honest
  *      "hidden until restart" fallback, and the response says `hidden: true`.
- *      A member whose archive started a worktree reclamation (0.3
+ *      A member whose archive started a worktree reclamation (0.4
  *      `worktrees`) is unarchived in the background once that reclamation
  *      settles — never in the request, see {@link pendingWorktreeCleanup}.
  *
- * Runtime contracts verified against app.asar 0.2.1-rc.3 and 0.2.2-rc.1
- * (0.2.2 rewrote the schedule service: `delete` → `edit({action:'delete'})`
- * and `sessionId` → `target.sessionId`; both shapes are handled), and against
- * the 0.3.0-rc.1 sources (session store split into `dsh-session-store`,
- * Session data / persisted write handles, listing snapshots with a public
- * `location`, `connection.admit` peers with a principal, route auth that
- * defaults to `required`). See docs/compat-0.3.0.md.
+ * Runtime contracts verified against the running app.asar 0.4.0-rc.1:
+ *   - `workspace/session-stop` takes `{ sessionIds: readonly SessionId[] }`;
+ *   - `workspaceRegistry.deleteSession()` exists, but 0.4.0-rc.1's Web Agent
+ *     controller drops the caller-owned `AgentHandle` and no `session-stop`
+ *     listener disposes an ordinary live Web Agent, so official deletion
+ *     cannot release a live session's writer; the opt-in SQLite persistence
+ *     backend also reports `capabilities().delete === false`. The plugin
+ *     therefore keeps its own ordered pipeline (which also cleans reminders,
+ *     auto-resume markers, projection cache, spill and SQLite rows);
+ *   - `SessionStore` still exposes `liveEntryFor()` / `detachEntered()` and
+ *     the entry's single-shot `detach()`;
+ *   - `SessionPersistence.list()` / `stat()` report a public `location` and
+ *     `capabilities()` / `reserveDeletion()` exist;
+ *   - `workspaceRegistry` keeps archive / unarchive / pin / unpin /
+ *     `detachSession`, and `worktrees.cleanupOf()` is unchanged;
+ *   - the projection cache flushes its detach checkpoint asynchronously on
+ *     `session/disposed`, hence the residual purge for unloaded members.
+ *
+ * Only DSH 0.4 is supported (package.json `engines.dsh: ^0.4.0-rc.1`).
  */
 
 import { homedir, tmpdir } from 'node:os'
@@ -244,10 +255,11 @@ async function flushResident(ctx, session) {
  * DSH ships no documented unload API (the catalog for `sessions` ends at
  * create/prepare/enter/announce/flush/get/list/fork), so this calls the one
  * framework-owned primitive that removes a live session from memory:
- * `SessionStore.liveEntryFor(session)` + `detachEntered(entry)` — store
- * delete + `session/disposed`. The framework's own reactions follow: the
- * browser gets `api-session/removed` and drops the row, the projection cache
- * runs its detach checkpoint, and the log writer closes.
+ * `SessionStore.liveEntryFor(session)` + the entry's single-shot `detach()`
+ * (0.4), falling back to `detachEntered(entry)` — store delete +
+ * `session/disposed`. The framework's own reactions follow: the browser gets
+ * `api-session/removed` and drops the row, the projection cache starts its
+ * detach checkpoint (asynchronously in 0.4), and the log writer closes.
  *
  * Reach-through caveat: `liveEntryFor`/`detachEntered` are prototype methods,
  * not catalogued API. Every step is probed and contained; a miss returns
@@ -263,11 +275,12 @@ async function unloadLiveSession(ctx, sessionId) {
   const session = residentSession(ctx, sessionId)
   if (session === undefined) return { unloaded: false, detail: 'not-resident' }
   if (typeof sessions.liveEntryFor !== 'function') return { unloaded: false, detail: 'no-liveEntryFor' }
-  if (typeof sessions.detachEntered !== 'function') return { unloaded: false, detail: 'no-detachEntered' }
   try {
     const entry = sessions.liveEntryFor(session)
     if (entry === undefined || entry === null) return { unloaded: false, detail: 'no-entry' }
-    sessions.detachEntered(entry)
+    if (typeof entry.detach === 'function') entry.detach()
+    else if (typeof sessions.detachEntered === 'function') sessions.detachEntered(entry)
+    else return { unloaded: false, detail: 'no-detach' }
   } catch (error) {
     return { unloaded: false, detail: `unload-failed: ${messageOf(error)}` }
   }
@@ -292,7 +305,7 @@ function createHeaderIndex(ctx, cacheMs) {
     /**
      * @returns {Promise<{headers: Map<string, object>, locations: Map<string, string>, fallback?: {stored: Map<string, object>, message: string}}>}
      *   one header snapshot, the artefact path each listed session reported
-     *   (0.3 listings carry a public `location`), and its provenance.
+     *   (0.4 listings carry a public `location`), and its provenance.
      */
     async load({ fresh = false } = {}) {
       const persistence = serviceOf(ctx, 'sessionPersistence')
@@ -409,7 +422,7 @@ async function readStoredHeader(dir, id) {
 const isSubagentHeader = (header) => header?.origin === 'subagent' && typeof header?.parentSession === 'string'
 
 /**
- * A side conversation (`origin: 'side'`, 0.2.2+ format v4): forked from its
+ * A side conversation (`origin: 'side'`, format v4): forked from its
  * source session, which records itself as `parentSession`. DSH keeps it out
  * of the sidebar and lists it only from that source, so it belongs to the
  * source's subtree the way a subagent does.
@@ -580,29 +593,16 @@ function sessionsRoot(ctx) {
 }
 
 /**
- * Session directories for one id: the artefact location the listing
- * reported (public since 0.3), the backend's own `locate(header)` (an
- * internal method on 0.2.x), plus a root scan. Every candidate must be a
+ * Session directories for one id: the artefact location the listing reported
+ * (public in 0.4), plus a root scan. Every candidate must be a
  * `<root>/<project>/<id>` directory.
  */
-async function sessionDirsOf(ctx, id, header, location) {
+async function sessionDirsOf(ctx, id, location) {
   const root = sessionsRoot(ctx)
   const dirs = new Set()
   if (typeof location === 'string') {
     const dir = dirname(location)
     if (isSessionDirOf(root, dir, id) && existsSync(dir)) dirs.add(dir)
-  }
-  const persistence = serviceOf(ctx, 'sessionPersistence')
-  if (header !== undefined && typeof persistence?.locate === 'function') {
-    try {
-      const located = persistence.locate(header)?.path
-      if (typeof located === 'string') {
-        const dir = dirname(located)
-        if (isSessionDirOf(root, dir, id) && existsSync(dir)) dirs.add(dir)
-      }
-    } catch {
-      /* fall through to the scan */
-    }
   }
   let projects = []
   try {
@@ -703,7 +703,7 @@ async function eraseSpill(sessionId, options, errors) {
 }
 
 /* ------------------------------------------------------------------------ *
- * Opt-in SQLite Segment store (DSH 0.3+)
+ * Opt-in SQLite Segment store (DSH 0.4)
  * ------------------------------------------------------------------------ */
 
 /**
@@ -800,14 +800,14 @@ const registryOf = (ctx) => {
 }
 
 /* ------------------------------------------------------------------------ *
- * Archive-triggered worktree reclamation (0.3)
+ * Archive-triggered worktree reclamation (0.4)
  * ------------------------------------------------------------------------ */
 
 /**
  * The revision of a worktree reclamation that the archive in step 2 started
  * for one member and that is still running, if any.
  *
- * 0.3's `worktrees` service (`dsh-experimental-worktree`) listens to
+ * 0.4's `worktrees` service (`dsh-experimental-worktree`) listens to
  * `workspace/session-archived`: when the archived Session created a checkout,
  * it checks every other Session for a reference to that checkout
  * (`sessionQuery.listSessions`, plus one full log observation per Session
@@ -878,9 +878,8 @@ async function detachFromWorkspaces(registry, members, errors) {
 /**
  * The session a reminder delivers to.
  *
- * 0.2.1 kept it as a top-level `sessionId`; 0.2.2 rewrote the catalog entry
- * and moved it into `target` (`{kind: 'session' | 'new_once' | 'new'}`). A
- * `new` target has no session of its own and is never bound to a member.
+ * 0.4 catalog entries carry `target` (`{kind: 'session' | 'new_once' | 'new'}`).
+ * A `new` target has no session of its own and is never bound to a member.
  * @param {object} task - one catalog entry.
  * @returns {string|undefined} the target session id, if the entry names one.
  */
@@ -889,27 +888,20 @@ const reminderSessionId = (task) => {
   if (target && typeof target === 'object' && typeof target.sessionId === 'string' && target.sessionId !== '') {
     return target.sessionId
   }
-  if (typeof task?.sessionId === 'string' && task.sessionId !== '') return task.sessionId
   return undefined
 }
 
 /**
  * Remove every reminder bound to a member. The archive stop already deletes
- * ACTIVE rows; the remaining rows (0.2.1 `inactive`, 0.2.2 `paused` / `ended`)
- * stay in the catalog with their delivery history until deleted explicitly.
- *
- * 0.2.2 replaced `delete({sessionId, id})` with `edit({id, action: 'delete'})`
- * and dropped the top-level `sessionId`; both are handled here so one build
- * keeps working across the two service contracts. The `edit` delete branch
- * validates no target, so a reminder whose session is already gone is still
- * removable.
+ * ACTIVE rows; the remaining rows (`paused` / `ended`) stay in the catalog
+ * with their delivery history until deleted explicitly through
+ * `schedule.edit({ id, action: 'delete' })`. The `edit` delete branch validates
+ * no target, so a reminder whose session is already gone is still removable.
  * @returns {Promise<string[]>} the ids of the removed reminders.
  */
 async function eraseReminders(ctx, members, errors) {
   const schedule = serviceOf(ctx, 'schedule')
-  const canDelete = typeof schedule?.delete === 'function'
-  const canEdit = typeof schedule?.edit === 'function'
-  if (typeof schedule?.catalog !== 'function' || (!canDelete && !canEdit)) return []
+  if (typeof schedule?.catalog !== 'function' || typeof schedule?.edit !== 'function') return []
   const memberSet = new Set(members)
   let catalog
   try {
@@ -923,11 +915,9 @@ async function eraseReminders(ctx, members, errors) {
     const sessionId = reminderSessionId(task)
     if (sessionId === undefined || !memberSet.has(sessionId)) continue
     try {
-      const result = canDelete
-        ? await schedule.delete({ sessionId, id: task.id })
-        : await schedule.edit({ id: task.id, action: 'delete' })
-      // Both contracts answer a completed removal with `deleted: true`; a
-      // missing task answers `deleted: false` (0.2.1) or a `code` (0.2.2).
+      const result = await schedule.edit({ id: task.id, action: 'delete' })
+      // A completed removal answers `deleted: true`; a missing task answers a
+      // `schedule_not_found` code.
       if (result?.deleted === true) removed.push(task.id)
     } catch (error) {
       errors.push({ sessionId, step: 'schedule', message: messageOf(error) })
@@ -1027,7 +1017,8 @@ async function deleteSession(ctx, state, rootId, stopActivity) {
       if (!preArchived.has(id)) continue
       if ((await activityOf(ctx, id)).length === 0) continue
       try {
-        await ctx.parallel?.('workspace/session-stop', { sessionId: id })
+        // DSH 0.4: `workspace/session-stop` takes the whole deletion set.
+        await ctx.parallel?.('workspace/session-stop', { sessionIds: [id] })
       } catch (error) {
         void opLog(`session-stop ${id} failed: ${messageOf(error)}`)
       }
@@ -1089,7 +1080,7 @@ async function deleteSession(ctx, state, rootId, stopActivity) {
   const payloadFailed = new Set()
   const segmentOutcomes = []
   for (const id of members) {
-    for (const dir of await sessionDirsOf(ctx, id, headers.get(id), locations?.get(id))) {
+    for (const dir of await sessionDirsOf(ctx, id, locations?.get(id))) {
       try {
         await removeWithRetry(dir, options, true)
         removedPaths.push(dir)
@@ -1129,7 +1120,11 @@ async function deleteSession(ctx, state, rootId, stopActivity) {
       errors.push({ sessionId: id, step: 'unarchive', message: messageOf(error) })
     }
   }
-  for (const id of stillResident) state.scheduleResidualPurge(id)
+  // DSH 0.4 flushes the projection-cache detach checkpoint asynchronously on
+  // `session/disposed`; re-purge every member that was live in this request
+  // (unloaded now, or still resident in the degraded path) so that late write
+  // cannot leave a cache record behind.
+  for (const id of new Set([...stillResident, ...unloaded])) state.scheduleResidualPurge(id)
   const deleted = members.filter((id) => !payloadFailed.has(id))
   state.headers.forget(deleted)
 
@@ -1288,9 +1283,9 @@ export function apply(ctx, config = {}) {
   }
 
   /**
-   * A peer that speaks for anyone but the local owner (0.3 principals, e.g. a
-   * LiveShare `share-viewer`) may not delete: the shipped exact routes apply
-   * the same owner-only rule. A peer without a principal (0.2.x) passes.
+   * A peer that speaks for anyone but the local owner (e.g. a LiveShare
+   * `share-viewer`) may not delete: the shipped exact routes apply the same
+   * owner-only rule.
    */
   const rejectNonOwner = (peer, res) => {
     const kind = peer?.principal?.kind
@@ -1299,26 +1294,23 @@ export function apply(ctx, config = {}) {
     return true
   }
 
-  /** Same trust fence the shipped routes use. Fails CLOSED. */
+  /**
+   * Same trust fence the shipped routes use. Fails CLOSED. In 0.4 the
+   * webserver runs `webserver/authorize` before the handler and hands over
+   * the admitted peer, so an admitted request is trusted here; a request that
+   * arrives without a peer is re-admitted through `connection.admit()`.
+   */
   const rejectUntrusted = (req, res, peer) => {
     if (rejectNonOwner(peer, res)) return true
-    // 0.3: a route with `auth: 'required'` only reaches the handler after the
+    // A route with `auth: 'required'` only reaches the handler after the
     // webserver ran `webserver/authorize` — the connection plugin's own
     // Host/Origin fence plus credential authentication — and it hands over the
     // admitted peer. The shipped `/api` route trusts that peer the same way.
-    // Re-admitting here is not only redundant but broken: under cordis 4.2,
-    // `connection.admit()` read through this plugin's context throws
-    // `cannot get property "connection.authentication" without inject`, which
-    // made every request fail with 「无法完成连接信任检查」.
+    // Re-admitting an already admitted request is redundant (and used to throw
+    // when `connection.admit()` was read without the authentication inject).
     if (peer !== undefined && peer !== null) return false
     const connection = serviceOf(ctx, 'connection')
     try {
-      if (typeof connection?.requestRejection === 'function') {
-        const rejection = connection.requestRejection(req)
-        if (rejection === undefined || rejection === null) return false
-        sendJson(res, Number(rejection) || 403, { error: '未通过连接信任检查' })
-        return true
-      }
       if (typeof connection?.admit === 'function') {
         const admission = connection.admit(req)
         if (admission !== null && typeof admission === 'object' && !('rejection' in admission)) {
@@ -1335,7 +1327,7 @@ export function apply(ctx, config = {}) {
     return true
   }
 
-  // 0.3 hands the admitted peer to the handler (route auth `required`).
+  // 0.4 hands the admitted peer to the handler (route auth `required`).
   const handler = async (req, res, peer) => {
     if (rejectUntrusted(req, res, peer)) {
       void opLog(`REJECTED(trust) ${req.method} ${String(req.url).split('?')[0]}`)
@@ -1412,8 +1404,8 @@ export function apply(ctx, config = {}) {
   // instead (the cordis convention): a bare registration would squat on the
   // webserver prefix table for the life of the process and make every later
   // update or reinstall fail with "duplicate prefix route".
-  // `auth: 'required'` is the 0.3 default spelled out: only an authenticated
-  // peer reaches the handler. Older hosts ignore the field.
+  // `auth: 'required'` is the 0.4 default spelled out: only an authenticated
+  // peer reaches the handler.
   const route = { kind: 'prefix', path: ROUTE_PREFIX, handler, auth: 'required' }
   let routeDisposer
   if (typeof ctx.effect === 'function') ctx.effect(() => server.register(route), `session-delete: ${ROUTE_PREFIX}`)

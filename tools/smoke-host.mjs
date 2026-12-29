@@ -1,29 +1,24 @@
 // Smoke test for the host half: drive /status, /precheck and /delete through
-// the registered route against a FAKE Host — fake workspace registry, live
-// store, agents, persistence, schedule, jobs and storage domains that follow
-// the 0.2.1-rc.3 and 0.2.2-rc.1 contracts. Every file lives under a throwaway
-// temp dir; the real DSH home is never read or written.
-//
-// The schedule contract is switchable because 0.2.2 rewrote it:
-//   0.2.1 — `delete({sessionId, id})`; catalog entries carry a top-level
-//           `sessionId` and `status: 'active' | 'inactive'`;
-//   0.2.2 — no `delete` at all, only `edit({id, action: 'delete'})`; catalog
-//           entries carry `target: {kind: 'session', sessionId}` and
-//           `status: 'active' | 'paused' | 'ended'`.
-// The default is the current upstream (0.2.2); run with
-// `DSH_SMOKE_SCHEDULE=0.2.1 node tools/smoke-host.mjs` for the older one.
-//
-// `node tools/smoke-host.mjs 0.3.0-rc.1` switches the host surfaces to the
-// 0.3.0-rc.1 shapes (schedule as 0.2.2):
-//   - `sessionPersistence.list()` snapshots carry the public `location`, and
-//     the backend's `locate` is not reachable;
-//   - `ctx.sessions.liveEntryFor()` returns the 0.3 entry (with `detach`);
-//   - `connection` only offers `admit(req)` → `{peer}` | `{rejection}`, and the
+// the registered route against a FAKE Host that follows the DSH 0.4.0-rc.1
+// contracts (the only version this plugin supports):
+//   - `sessionPersistence.list()` / `stat()` snapshots carry the public
+//     `location`, and there is no backend `locate()`;
+//   - `ctx.sessions.liveEntryFor()` returns the 0.4 entry with its single-shot
+//     `detach()`;
+//   - `connection` offers `admit(req)` → `{peer}` | `{rejection}`, and the
 //     webserver hands the admitted peer (with a `principal`) to the handler;
+//   - the schedule service has `catalog()` + `edit({id, action:'delete'})`
+//     (no `delete()`), and catalog entries carry
+//     `target: {kind: 'session', sessionId}` with
+//     `status: 'active' | 'paused' | 'ended'`;
+//   - `workspace/session-stop` takes `{ sessionIds: readonly SessionId[] }`;
 //   - the registry dispatches `workspace/session-archived` after an archive
 //     and `workspace/session-unarchiving` before an unarchive.
-// Side conversations (`origin: 'side'`) and the `session_auto_resume`
-// markers are exercised in every mode: the code probes, it does not branch.
+// Side conversations (`origin: 'side'`) and the `session_auto_resume` markers
+// are exercised as well.
+//
+// Every file lives under a throwaway temp dir; the real DSH home is never read
+// or written.
 //
 // Pinned behaviours (numbers follow the original audit list):
 //   1  busy gate = `workspace/session-activity` waterfall + agent.status
@@ -41,7 +36,8 @@
 //   12 async log, rotation past 1 MiB, no titles
 //   13 side conversations go with their source; rewind children / forks stay
 //   14 auto-resume markers of members are dropped, others kept
-//   15 (0.3) route auth `required`, owner-only principal, unarchiving event
+//   15 route auth `required`, owner-only principal, unarchiving event,
+//      `workspace/session-stop` request shape `{ sessionIds }`
 //   18 SQLite Segment store: JSONL is untouched, SQLite rows/marker are erased,
 //      and a mismatched marker fails the delete instead of claiming success
 import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, chmodSync, statSync } from 'node:fs'
@@ -69,20 +65,12 @@ const bare = () => randomUUID()
 const spillDirName = (id) => `session-${createHash('sha256').update(id).digest('hex').slice(0, 12)}`
 const projectKey = (cwd) => `--${cwd.replace(/[:\\/]+/g, '-').replace(/^-+/, '')}--`
 
-/* The host contract the fake host emulates (see the header).
-   `node tools/smoke-host.mjs 0.2.1` or DSH_SMOKE_SCHEDULE=0.2.1 selects the
-   older schedule contract; `0.3…` selects the 0.3.0-rc.1 surfaces; anything
-   else means 0.2.2. */
-const CONTRACT_ARG = String(process.argv[2] ?? process.env.DSH_SMOKE_SCHEDULE ?? '')
-const HOST_CONTRACT = CONTRACT_ARG === '0.2.1' ? '0.2.1' : CONTRACT_ARG.startsWith('0.3') ? '0.3' : '0.2.2'
-const IS_03 = HOST_CONTRACT === '0.3'
-const SCHEDULE_CONTRACT = HOST_CONTRACT === '0.2.1' ? '0.2.1' : '0.2.2'
-console.log(`fake host contract: ${HOST_CONTRACT === '0.3' ? '0.3.0-rc.1' : HOST_CONTRACT} (schedule ${SCHEDULE_CONTRACT})`)
+/* The fake host emulates the DSH 0.4.0-rc.1 contracts (see the header). */
+console.log('fake host contract: DSH 0.4.0-rc.1')
 /** Status of a reminder that the archive stop leaves behind. */
-const LEFTOVER_STATUS = SCHEDULE_CONTRACT === '0.2.2' ? 'ended' : 'inactive'
-/** The session a stored reminder delivers to, per contract. */
-const taskSessionId = (task) =>
-  SCHEDULE_CONTRACT === '0.2.2' ? task?.target?.sessionId : task?.sessionId
+const LEFTOVER_STATUS = 'ended'
+/** The session a stored reminder delivers to. */
+const taskSessionId = (task) => task?.target?.sessionId
 
 /* ------------------------------------------------------------------------ *
  * The fake world
@@ -184,9 +172,11 @@ on('workspace/session-activity', async ({ sessionId }, next) => {
   const rest = await next()
   return running ? [{ kind: 'turn' }, ...rest] : rest
 })
-on('workspace/session-stop', ({ sessionId }) => {
-  const agent = agents.get(sessionId)
-  if (agent?.status === 'running') agent.cancel()
+on('workspace/session-stop', ({ sessionIds }) => {
+  for (const sessionId of sessionIds ?? []) {
+    const agent = agents.get(sessionId)
+    if (agent?.status === 'running') agent.cancel()
+  }
 })
 // subagent family: running descendants by header lineage
 const runningDescendants = (rootId) => {
@@ -206,8 +196,10 @@ on('workspace/session-activity', async ({ sessionId }, next) => {
   const rest = await next()
   return running.length ? [{ kind: 'subagent', items: running.map((id) => ({ id, label: 'child' })) }, ...rest] : rest
 })
-on('workspace/session-stop', ({ sessionId }) => {
-  for (const id of runningDescendants(sessionId)) agents.get(id).cancel()
+on('workspace/session-stop', ({ sessionIds }) => {
+  for (const sessionId of sessionIds ?? []) {
+    for (const id of runningDescendants(sessionId)) agents.get(id).cancel()
+  }
 })
 // job family
 on('workspace/session-activity', async ({ sessionId }, next) => {
@@ -215,8 +207,10 @@ on('workspace/session-activity', async ({ sessionId }, next) => {
   const rest = await next()
   return running.length ? [{ kind: 'job', items: running.map((job) => ({ id: job.id, label: 'sleep' })) }, ...rest] : rest
 })
-on('workspace/session-stop', ({ sessionId }) => {
-  for (const job of jobs.get(sessionId) ?? []) job.kill()
+on('workspace/session-stop', ({ sessionIds }) => {
+  for (const sessionId of sessionIds ?? []) {
+    for (const job of jobs.get(sessionId) ?? []) job.kill()
+  }
 })
 // schedule family: active rows; stop DELETES active rows only
 on('workspace/session-activity', async ({ sessionId }, next) => {
@@ -224,17 +218,18 @@ on('workspace/session-activity', async ({ sessionId }, next) => {
   const rest = await next()
   return active.length ? [{ kind: 'schedule', items: active.map((task) => ({ id: task.id, label: task.title })) }, ...rest] : rest
 })
-on('workspace/session-stop', async ({ sessionId }) => {
-  for (const task of [...tasks.values()]) if (taskSessionId(task) === sessionId && task.status === 'active') tasks.delete(task.id)
+on('workspace/session-stop', async ({ sessionIds }) => {
+  const stopped = new Set(sessionIds ?? [])
+  for (const task of [...tasks.values()]) if (stopped.has(taskSessionId(task)) && task.status === 'active') tasks.delete(task.id)
 })
-// 0.3 archive follow-up / unarchive admission (the worktree plugin listens here)
+// 0.4 archive follow-up / unarchive admission (the worktree plugin listens here)
 on('workspace/session-archived', ({ sessionId }) => { calls.push(`archived-followup:${sessionId}`) })
 on('workspace/session-unarchiving', ({ sessionId }) => { calls.push(`unarchiving:${sessionId}`) })
 
 const runningAgent = (id, { stoppable = true } = {}) => {
   const agent = {
     status: 'running',
-    // 0.2.0-era shape the old probe read; it must not matter any more.
+    // Older-era shape the old probe read; it must not matter any more.
     getSnapshot: () => ({ running: false, pendingInteraction: null }),
     cancel() { if (stoppable) setTimeout(() => { agent.status = 'idle' }, 30) },
   }
@@ -249,37 +244,24 @@ const runningJob = (sessionId, { stoppable = true } = {}) => {
 const addTask = (sessionId, status, title = 'SECRET-REMINDER-TITLE') => {
   const id = `task-${randomUUID().slice(0, 8)}`
   const base = { id, status, title, scheduledAt: new Date().toISOString() }
-  // 0.2.2 moved the destination into `target`; 0.2.1 kept it top-level.
-  tasks.set(id, SCHEDULE_CONTRACT === '0.2.2'
-    ? { ...base, target: { kind: 'session', sessionId } }
-    : { ...base, sessionId })
+  // DSH 0.4: the destination lives in `target`.
+  tasks.set(id, { ...base, target: { kind: 'session', sessionId } })
   return id
 }
 
 // ---- schedule service -------------------------------------------------------
-const schedule = SCHEDULE_CONTRACT === '0.2.2'
-  ? {
-      // 0.2.2: no `delete` at all — the only removal path is `edit`.
-      async catalog() { return [...tasks.values()].map((task) => ({ ...task })) },
-      async edit({ id, action }) {
-        const task = tasks.get(id)
-        if (!task) return { id, code: 'schedule_not_found' }
-        if (action !== 'delete') return { id, code: 'schedule_not_found' }
-        tasks.delete(id)
-        calls.push(`schedule.edit:${id}`)
-        return { id, deleted: true }
-      },
-    }
-  : {
-      async catalog() { return [...tasks.values()].map((task) => ({ ...task })) },
-      async delete({ sessionId, id }) {
-        const task = tasks.get(id)
-        if (!task || task.sessionId !== sessionId) return { id, deleted: false, code: 'schedule_not_found' }
-        tasks.delete(id)
-        calls.push(`schedule.delete:${id}`)
-        return { id, deleted: true }
-      },
-    }
+const schedule = {
+  // DSH 0.4: no `delete` at all — the only removal path is `edit`.
+  async catalog() { return [...tasks.values()].map((task) => ({ ...task })) },
+  async edit({ id, action }) {
+    const task = tasks.get(id)
+    if (!task) return { id, code: 'schedule_not_found' }
+    if (action !== 'delete') return { id, code: 'schedule_not_found' }
+    tasks.delete(id)
+    calls.push(`schedule.edit:${id}`)
+    return { id, deleted: true }
+  },
+}
 
 // ---- live store -------------------------------------------------------------
 let unloadSupported = true
@@ -290,18 +272,15 @@ const sessionStore = {
   liveEntryFor(session) {
     for (const [id, s] of resident) {
       if (s !== session) continue
-      // 0.3 entries carry their own single-shot `detach` beside the private method.
-      if (IS_03) {
-        const entry = { id, session, carrier: {}, announcement: 'complete', appending: false, detachRequested: false }
-        entry.detach = () => sessionStore.detachEntered(entry)
-        return entry
-      }
-      return { id, session }
+      // 0.4 entries carry their own single-shot `detach` beside the private method.
+      const entry = { id, session, carrier: {}, announcement: 'complete', appending: false, detachRequested: false }
+      entry.detach = () => sessionStore.detachEntered(entry)
+      return entry
     }
     throw new Error(`session "${session?.id}" is not live in this store`)
   },
   detachEntered(entry) {
-    if (resident.get(entry.id) !== entry.session) return // stale capability, as in 0.3
+    if (resident.get(entry.id) !== entry.session) return // stale capability, as in 0.4
     resident.delete(entry.id); calls.push(`detach:${entry.id}`); emit('session/disposed', entry.session)
   },
 }
@@ -317,26 +296,23 @@ const persistence = {
     listCalls += 1
     if (this.failure !== null) throw new Error(this.failure)
     if (this.emptyListing) return []
-    // 0.3 snapshots name the selected artefact (public `location`).
-    return [...headers.values()].map((header) => (IS_03
-      ? { header, revision: 'r', location: { kind: 'jsonl', path: join(this.root ?? ROOT, projectKey(header.cwd ?? WORK), header.id, 'session.v4.jsonl.zstd') } }
-      : { header }))
+    // 0.4 snapshots name the selected artefact (public `location`).
+    return [...headers.values()].map((header) => ({
+      header, revision: 'r',
+      location: { kind: 'jsonl', path: join(this.root ?? ROOT, projectKey(header.cwd ?? WORK), header.id, 'session.v4.jsonl.zstd') },
+    }))
   },
-  locate(header) { return { kind: 'jsonl', path: join(ROOT, projectKey(header.cwd), header.id, 'session.v4.jsonl.zstd') } },
 }
-// 0.3: `locate` is a private backend method; the plugin must not need it.
-if (IS_03) delete persistence.locate
-// 0.3 `stat(id)`: a snapshot (with the artefact location) while the log file exists.
-if (IS_03) {
-  persistence.stat = async function (id) {
-    const header = headers.get(id)
-    if (header === undefined) return undefined
-    const path = join(this.root, projectKey(header.cwd ?? WORK), id, 'session.v4.jsonl.zstd')
-    return existsSync(path) ? { header, revision: 'r', location: { kind: 'jsonl', path } } : undefined
-  }
+// 0.4: there is no backend `locate`; `stat(id)` returns a snapshot (with the
+// artefact location) while the log file exists.
+persistence.stat = async function (id) {
+  const header = headers.get(id)
+  if (header === undefined) return undefined
+  const path = join(this.root, projectKey(header.cwd ?? WORK), id, 'session.v4.jsonl.zstd')
+  return existsSync(path) ? { header, revision: 'r', location: { kind: 'jsonl', path } } : undefined
 }
 
-// ---- workspace registry (public surface of dsh-workspace 0.2.1) ----------------
+// ---- workspace registry (public surface of dsh-workspace 0.4) -----------------
 class ActiveError extends Error {
   constructor(sessionId, activity) { super(`active ${sessionId}`); this.name = 'WorkspaceActiveSessionError'; this.sessionId = sessionId; this.activity = activity }
 }
@@ -362,14 +338,14 @@ const registry = {
         if (activity.length > 0) throw new ActiveError(id, activity)
       }
       this.state = { ...this.state, archivedSessionIds: [...this.state.archivedSessionIds, id], pinnedSessionIds: this.state.pinnedSessionIds.filter((x) => x !== id) }
-      if (options.stopActivity === true) await parallel('workspace/session-stop', { sessionId: id })
-      if (IS_03) await parallel('workspace/session-archived', { sessionId: id })
+      if (options.stopActivity === true) await parallel('workspace/session-stop', { sessionIds: [id] })
+      await parallel('workspace/session-archived', { sessionId: id })
     })
   },
   unarchiveSession(id) {
     return this.queue(async () => {
       calls.push(`unarchive:${id}`)
-      if (IS_03 && this.state.archivedSessionIds.includes(id)) await parallel('workspace/session-unarchiving', { sessionId: id })
+      if (this.state.archivedSessionIds.includes(id)) await parallel('workspace/session-unarchiving', { sessionId: id })
       this.state = { ...this.state, archivedSessionIds: this.state.archivedSessionIds.filter((x) => x !== id) }
     })
   },
@@ -447,28 +423,21 @@ const webServer = {
 }
 
 let trust = 'ok'
-/** Principal kind the 0.3 `connection.admit` attaches to an admitted peer. */
+/** Principal kind the 0.4 `connection.admit` attaches to an admitted peer. */
 let admittedKind = 'owner'
 let admitCalls = 0
-const connection = IS_03
-  ? {
-      // 0.3: only `admit(request)` → `{ peer }` | `{ rejection }`.
-      admit() {
-        admitCalls += 1
-        // Real cordis 4.2: `admit` read through the plugin's own context throws this.
-        if (trust === 'throw-inject') throw new Error('cannot get property "connection.authentication" without inject')
-        if (trust === 'throw') throw new Error('fence exploded')
-        if (trust !== 'ok') return { rejection: 401 }
-        return { peer: { principal: { kind: admittedKind } } }
-      },
-    }
-  : {
-      requestRejection() {
-        if (trust === 'ok') return undefined
-        if (trust === 'throw') throw new Error('fence exploded')
-        return 401
-      },
-    }
+const connection = {
+  // DSH 0.4: only `admit(request)` → `{ peer }` | `{ rejection }`.
+  admit() {
+    admitCalls += 1
+    // Real cordis: `admit` read through the plugin's own context throws this
+    // when the authentication inject is missing.
+    if (trust === 'throw-inject') throw new Error('cannot get property "connection:authentication" without inject')
+    if (trust === 'throw') throw new Error('fence exploded')
+    if (trust !== 'ok') return { rejection: 401 }
+    return { peer: { principal: { kind: admittedKind } } }
+  },
+}
 
 function makeCtx(overrides = {}) {
   const disposers = []
@@ -489,8 +458,8 @@ function makeCtx(overrides = {}) {
 const OPTIONS = { stopTimeoutMs: 400, stopPollMs: 20, removeAttempts: 5, removeRetryMs: 60, residualPurgeMs: 120, headerCacheMs: 5000 }
 const mod = await import('../index.js')
 
-/** The peer a 0.3 webserver hands to an admitted handler. */
-let handlerPeer = IS_03 ? { principal: { kind: 'owner' } } : undefined
+/** The peer the 0.4 webserver hands to an admitted handler. */
+let handlerPeer = { principal: { kind: 'owner' } }
 function call(method, url, body, { contentType = 'application/json' } = {}) {
   return new Promise((resolve) => {
     const chunks = body === undefined ? [] : [Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))]
@@ -557,7 +526,7 @@ const check = (label, ok, detail) => {
  * ------------------------------------------------------------------------ */
 {
   const id = top()
-  // The fence only decides when the host hands over no admitted peer (0.2.x).
+  // The fence only decides when the host hands over no admitted peer.
   const savedPeer = handlerPeer
   handlerPeer = undefined
   trust = 'reject'
@@ -670,7 +639,7 @@ const UNRELATED = addSession(top())
   check('[1] stopActivity=true stops and deletes', res.status === 200 && res.body.ok === true, JSON.stringify(res.body))
   check('[1] turn, subagent and job were stopped first', agents.get(B).status === 'idle' && agents.get(B_CHILD).status === 'idle' && job.status === 'killed')
   check('[6] the active reminder is gone (archive stop)', !tasks.has(active))
-  const removalCall = SCHEDULE_CONTRACT === '0.2.2' ? `schedule.edit:${ended}` : `schedule.delete:${ended}`
+  const removalCall = `schedule.edit:${ended}`
   check(`[6] the leftover reminder is gone (${removalCall})`, !tasks.has(ended) && calls.includes(removalCall))
   check('[6] another session’s reminder survives', tasks.has(foreign))
   check('[6] subtree data gone, pin gone, not archived', goneOnDisk(B) && goneOnDisk(B_CHILD) && !registry.pinnedSessionIds.includes(B) && !registry.archivedSessionIds.includes(B))
@@ -733,6 +702,22 @@ const UNRELATED = addSession(top())
   check('[11] residual purge deletes the rewritten cache record', !projcache.has(D))
   unloadSupported = true
   resident.delete(D)
+}
+
+/* ------------------------------------------------------------------------ *
+ * 19. 0.4 projection cache: the detach checkpoint is written asynchronously
+ *     on `session/disposed`, so a member unloaded in this request can get its
+ *     cache record rewritten AFTER the delete. The residual purge must cover
+ *     every unloaded member, not only the still-resident fallback.
+ * ------------------------------------------------------------------------ */
+{
+  const L2 = addSession(top(), { live: true })
+  const res = await del(L2)
+  check('[19] a live member is unloaded and its cache is gone', res.status === 200 && res.body.unloaded.includes(L2) && !projcache.has(L2) && !existsSync(join(PROJCACHE, `${L2}.json`)))
+  projcache.set(L2, {}) // simulate the async detach checkpoint landing late
+  writeFileSync(join(PROJCACHE, `${L2}.json`), '{}')
+  await sleep(OPTIONS.residualPurgeMs + 80)
+  check('[19] the residual purge removes a cache record rewritten after unload', !projcache.has(L2) && !existsSync(join(PROJCACHE, `${L2}.json`)))
 }
 
 /* ------------------------------------------------------------------------ *
@@ -956,9 +941,10 @@ if (typeof process.getuid === 'function' && process.getuid() === 0) {
 }
 
 /* ------------------------------------------------------------------------ *
- * 15. 0.3.0-rc.1 surfaces: route auth, owner-only principal, archive events
+ * 15. 0.4 surfaces: route auth, owner-only principal, archive events,
+ *     `workspace/session-stop` with `{ sessionIds }`
  * ------------------------------------------------------------------------ */
-if (IS_03) {
+{
   check('[15] the route declares auth: required', routes.get('/_dsh-session-clean')?.auth === 'required')
   const V = addSession(top())
   handlerPeer = { principal: { kind: 'share-viewer', shareId: 's' } }
@@ -988,7 +974,19 @@ if (IS_03) {
   const L = addSession(top(), { live: true })
   calls.length = 0
   const live = await del(L)
-  check('[15] a resident session unloads through the 0.3 live entry', live.status === 200 && live.body.unloaded.includes(L) && !resident.has(L) && calls.includes(`detach:${L}`), JSON.stringify(live.body))
+  check('[15] a resident session unloads through the 0.4 live entry', live.status === 200 && live.body.unloaded.includes(L) && !resident.has(L) && calls.includes(`detach:${L}`), JSON.stringify(live.body))
+
+  // Regression for the 0.4 `workspace/session-stop` request shape: an
+  // already-archived session with activity asks the stop providers directly
+  // with the whole deletion set. The fake listeners destructure `sessionIds`
+  // and ignore a legacy `{ sessionId }` payload, so this only drains when the
+  // plugin sends the 0.4 request.
+  const P = addSession(top())
+  registry.state = { ...registry.state, archivedSessionIds: [...registry.state.archivedSessionIds, P] }
+  runningAgent(P)
+  const stopped = await del(P, { stopActivity: true })
+  check('[15] stop providers are asked with `{ sessionIds }` for an already-archived member',
+    stopped.status === 200 && stopped.body.ok === true && agents.get(P).status === 'idle' && !resident.has(P) && goneOnDisk(P), JSON.stringify(stopped.body))
 }
 
 /* ------------------------------------------------------------------------ *
@@ -1010,7 +1008,7 @@ if (IS_03) {
 }
 
 /* ------------------------------------------------------------------------ *
- * 17. 0.3 worktree reclamation: the delete must not wait for it, nor cancel it
+ * 17. 0.4 worktree reclamation: the delete must not wait for it, nor cancel it
  *
  * Mirrors `dsh-experimental-worktree`: archiving a Session that created a
  * checkout starts a reclamation that scans every Session (tens of seconds on
@@ -1019,7 +1017,7 @@ if (IS_03) {
  * in the request kept the dialog on 「正在删除…」 for the whole scan and left
  * the checkout behind.
  * ------------------------------------------------------------------------ */
-if (IS_03) {
+{
   const owners = new Set()
   const attempts = new Map()
   let revisions = 0
@@ -1100,7 +1098,7 @@ if (IS_03) {
 }
 
 /* ------------------------------------------------------------------------ *
- * 18. SQLite Segment store (opt-in DSH 0.3+ backend)
+ * 18. SQLite Segment store (opt-in DSH 0.4 backend)
  * ------------------------------------------------------------------------ */
 {
   const J = addSession(top())

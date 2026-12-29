@@ -1,7 +1,7 @@
 /**
- * SQLite Segment store cleanup for DSH 0.3+.
+ * SQLite Segment store cleanup for DSH 0.4.
  *
- * DSH 0.3 ships an opt-in SQLite persistence provider. A profile that selects
+ * DSH 0.4 ships an opt-in SQLite persistence provider. A profile that selects
  * it keeps sessions in `sessions/.segments/sessions.sqlite` plus one routing
  * record per session (`sessions/.segments/<sha256(id)>.json`); the built-in
  * profiles stay on per-session JSONL directories and have no Segment store at
@@ -34,7 +34,7 @@ const SEGMENT_SIDE_TABLES = ['llm_calls', 'tool_calls', 'tool_results', 'compact
 const EVENTS_NO_DELETE = 'CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON events BEGIN SELECT RAISE(ABORT, \'events are append-only\'); END'
 const PATHS_NO_DELETE = 'CREATE TRIGGER IF NOT EXISTS paths_no_delete BEFORE DELETE ON segment_paths BEGIN SELECT RAISE(ABORT, \'segment ancestry is immutable\'); END'
 
-/** Schema version DSH 0.3.0-rc.5 writes into `PRAGMA user_version`. */
+/** Schema version DSH 0.4.0-rc.1 writes into `PRAGMA user_version`. */
 const SCHEMA_VERSION = 3
 
 /** Application id DSH writes into the store header (ASCII `DSPC`). */
@@ -115,7 +115,7 @@ async function loadDatabaseSync() {
 
 /**
  * Refuse a store this module does not know how to erase. Only the schema DSH
- * 0.3.0-rc.5 writes is touched: a future version may move or split rows.
+ * 0.4.0-rc.1 writes is touched: a future version may move or split rows.
  * @param {object} db - open connection.
  * @returns {string|null} the refusal reason, or null for a known store.
  */

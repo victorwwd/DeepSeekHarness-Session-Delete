@@ -20,6 +20,8 @@
  *      name all match package.json#name (a rename that misses one silently
  *      fails registration);
  *   4. `exports["."]` exists so the host half stays importable.
+ *   5. `engines.dsh` declares the supported DSH range (this build targets 0.4),
+ *      and `client.js`'s `VERSION` matches package.json#version.
  */
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
@@ -94,11 +96,22 @@ if (client !== undefined) {
 /* 3. Host entry export. */
 if (typeof pkg.exports?.['.'] !== 'string') fail('exports["."] must point at the host half, or the loader row resolves nothing')
 
-/* 4. Name consistency across every hardcoded seat. */
+/* 4. DSH compatibility range and client VERSION sync. */
+if (typeof pkg.engines?.dsh !== 'string' || pkg.engines.dsh.trim() === '') {
+  fail('package.json must declare engines.dsh (e.g. "^0.4.0-rc.1") — without it DSH cannot tell which runtime this build supports')
+} else {
+  notes.push(`engines.dsh: ${pkg.engines.dsh}`)
+}
+
+/* 5. Name consistency across every hardcoded seat. */
 const clientSource = existsSync(join(ROOT, 'client.js')) ? readFileSync(join(ROOT, 'client.js'), 'utf8') : ''
 const idMatch = /id:\s*'([^']+)'/.exec(clientSource)
 if (idMatch !== null && idMatch[1] !== pkg.name) {
   fail(`client.js entry id '${idMatch[1]}' != package name '${pkg.name}' (clientModules keys the bundle by id)`)
+}
+const versionMatch = /const VERSION = '([^']+)'/.exec(clientSource)
+if (versionMatch !== null && versionMatch[1] !== pkg.version) {
+  fail(`client.js VERSION '${versionMatch[1]}' != package.json#version '${pkg.version}' (bump both together)`)
 }
 const patchPath = pkg.dsh?.bundle?.patch
 if (typeof patchPath === 'string' && existsSync(join(ROOT, patchPath))) {

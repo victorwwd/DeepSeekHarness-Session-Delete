@@ -16,7 +16,7 @@
 
 ### 私有端点
 
-三个端点都在 `/_dsh-session-clean` 下，使用插件自己的路由注册，并走 DSH 的连接信任 / 认证检查。DSH 0.3+ 上路由要求 `required` 认证，只有 owner 对端会被放行（其他对端返回 403）。客户端以同源凭据发送请求。
+三个端点都在 `/_dsh-session-clean` 下，使用插件自己的路由注册，并走 DSH 的连接信任 / 认证检查。DSH 0.4 上路由要求 `required` 认证，只有 owner 对端会被放行（其他对端返回 403）。客户端以同源凭据发送请求。
 
 | 方法 | 路径 | 用途 |
 |---|---|---|
@@ -29,11 +29,11 @@
 ### 删除流程
 
 1. **活动门禁**：通过 `workspace/session-activity` waterfall 加 `agent.status === 'running'` 检查整棵子树。有活动时返回 409 并附活动详情，除非客户端确认 `stopActivity`。
-2. **冻结成员**：对每个已知成员调用注册表的公开方法 `archiveSession(id, { stopActivity })`——停止活动、丢掉置顶并冻结为归档状态。失败会回滚。
-3. **清理绑定状态**：移除成员绑定的提醒（活动中的由归档 / 停止流程处理；残留的通过 0.2.1 的 `schedule.delete` 或 0.2.2+ 的 `schedule.edit({ action: 'delete' })` 删除），并删除它们的 `session_auto_resume` `running` 标记。这两步是 fail-soft：失败只记日志，不阻塞主删除。
-4. **卸载驻留成员**：先 `flush`，再按叶节点优先用 `SessionStore.liveEntryFor(session)` + `detachEntered(entry)` 卸载。该过程发出 `session/disposed` → `api-session/removed`，浏览器据此移除行，日志写入器也会关闭，对话记录不会再被重新落盘。
+2. **冻结成员**：对每个已知成员调用注册表的公开方法 `archiveSession(id, { stopActivity })`——停止活动、丢掉置顶并冻结为归档状态。失败会回滚。对已归档但仍有活动的成员，插件按 0.4 契约派发 `workspace/session-stop`，请求体为 `{ sessionIds: [id] }`。
+3. **清理绑定状态**：移除成员绑定的提醒（活动中的由归档 / 停止流程处理；残留的通过 `schedule.edit({ id, action: 'delete' })` 删除），并删除它们的 `session_auto_resume` `running` 标记。这两步是 fail-soft：失败只记日志，不阻塞主删除。
+4. **卸载驻留成员**：先 `flush`，再按叶节点优先用 `SessionStore.liveEntryFor(session)` 返回的 0.4 entry 的单次 `detach()`（回退到 `detachEntered(entry)`）卸载。该过程发出 `session/disposed` → `api-session/removed`，浏览器据此移除行，日志写入器也会关闭，对话记录不会再被重新落盘。0.4 的投影缓存会在 `session/disposed` 上**异步**写回 detach 检查点，所以本次请求中所有曾被卸载的成员都会安排一次延迟的残留缓存清理（`residualPurgeMs`，默认 8 秒）。
 5. **移出工作区成员**：对每个成员调用工作区实体的 `detachSession`。注册表访问只走公开 API，从不直接写工作区注册表的存储域。
-6. **擦除落盘数据**：删除成员的会话目录（从持久化后端的 `root` / `rootPath`、listing 的 `location` 或根目录扫描定位）、`session_projcache` 活动域记录及备份文件、临时目录下的溢出目录；profile 启用了 DSH 0.3+ 的 SQLite 段库时，还要先校验 schema，再清除该成员的路由标记、独占 Segment、事件、派生表、路径与冷归档（分叉共享的 Segment 保留，未知 schema 不动）。失败会重试，最后用 `sessionPersistence.stat` 验证会话确实不存在。
+6. **擦除落盘数据**：删除成员的会话目录（从持久化后端的 `root` / `rootPath`、listing 的 `location` 或根目录扫描定位）、`session_projcache` 活动域记录及备份文件、临时目录下的溢出目录；profile 启用了 DSH 0.4 的 SQLite 段库时，还要先校验 schema，再清除该成员的路由标记、独占 Segment、事件、派生表、路径与冷归档（分叉共享的 Segment 保留，未知 schema 不动）。失败会重试，最后用 `sessionPersistence.stat` 验证会话确实不存在。
 7. **收尾**：对确认完整删除的成员调用 `unarchiveSession`。官方 worktree 回收仍在排队的成员保持归档，待后台回收完成后再取消归档；仍驻留或仍被存储报告的成员保持归档，并如实记为隐藏降级或失败。
 
 ### 停止与超时
@@ -61,7 +61,9 @@
 
 ## 兼容性与测试
 
-- `npm test` 依次运行：声明校验、`0.2.1` / `0.2.2` / `0.3.0-rc.1` 的宿主契约套件、客户端纯函数套件，以及两个真实安装冒烟。
+- **仅支持 DSH 0.4**：`package.json` 声明 `engines.dsh: "^0.4.0-rc.1"`，0.2 / 0.3 的兼容分支已移除。已核对 0.4 的 `workspace/session-stop`（`{ sessionIds }`）、`engines.dsh` 校验、`connection:authentication` 服务键、`AgentHandle` 生命周期与官方 `workspaceRegistry.deleteSession()` 的现状。
+- 官方 0.4 提供了 `workspaceRegistry.deleteSession()`，但 0.4.0-rc.1 的 Web Agent 控制器仍丢弃调用方拥有的 `AgentHandle`，且没有任何 `session-stop` 监听器会释放普通 Web Agent 的写句柄；SQLite 持久化后端的 `capabilities().delete` 也是 `false`。因此插件保留自己的有序删除流水线（并额外清理提醒、自动续跑标记、投影缓存、溢出目录与 SQLite 段库行），没有改用官方 `deleteSession`。
+- `npm test` 依次运行：声明校验、0.4 宿主契约套件、SQLite 段库套件、客户端纯函数套件，以及两个真实安装冒烟。
 - 真实安装冒烟（`tools/smoke-real-dsh.mjs`、`tools/smoke-real-http.mjs`）在普通 Node 找不到 DSH 安装时会打印 `SKIP` 并以 0 退出；只有真正执行时才代表实测过安装。
 - 宿主契约套件覆盖活动门禁、停止再删、子树归类、提醒 / 自动续跑、worktree 回收、投影缓存删除、失败上报与路由认证。客户端套件覆盖选择 / 快照逻辑、停止确认集合、视图跳转保护、locale 与样式表生命周期——不覆盖 React 的实际渲染结果。
-- 当前界面和截图是在 DSH `0.4.0-alpha.1` 的浏览器形态 `dsh web` profile 上验证的。这次验证不能替代分版本的契约测试，也不能替代桌面版实测。
+- 真实安装契约冒烟（`tools/smoke-real-dsh.mjs`）与真实 HTTP 冒烟（`tools/smoke-real-http.mjs`）已在桌面版 `0.4.0-rc.1` 安装上通过（使用 Electron Node 运行）。当前界面与截图来自较早的 `0.4.0-alpha.1` 浏览器形态 `dsh web` 验证，未在 `0.4.0-rc.1` 桌面上重新截图。

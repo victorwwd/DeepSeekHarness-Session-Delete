@@ -1,14 +1,16 @@
-// End-to-end HTTP check against a REAL DeepSeek Harness installation's
+// End-to-end HTTP check against a REAL DeepSeek Harness 0.4 installation's
 // webserver + connection plugins (cordis, dsh-host-webserver,
-// dsh-client-connection). A fake authentication provider admits an owner peer
-// for requests carrying `x-test-auth: 1`; storage services are fakes and the
-// DSH home is redirected to a temp dir, so nothing real is read or written.
+// dsh-client-connection). A fake authentication provider registered on the
+// 0.4 `connection:authentication` service admits an owner peer for requests
+// carrying `x-test-auth: 1`; storage services are fakes and the DSH home is
+// redirected to a temp dir, so nothing real is read or written.
 //
 //   node tools/smoke-real-http.mjs [<DSH package dir>]   (run with a Node ≥ 24;
 //   the Desktop app's Electron works via ELECTRON_RUN_AS_NODE=1)
 //
-// Regression guard: re-admitting webserver-admitted requests used to make
-// every call fail with 403 「无法完成连接信任检查」 on 0.3.
+// Regression guard: the webserver admits via `webserver/authorize` and hands
+// the Peer to the handler; the plugin must trust that peer without
+// re-admitting the request.
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -44,9 +46,9 @@ root.plugin(connection, {})
 await sleep(300)
 root.plugin({
   name: 'test-auth',
-  inject: ['connection.authentication'],
+  inject: ['connection:authentication'],
   apply(ctx) {
-    ctx['connection.authentication'].register({
+    ctx['connection:authentication'].register({
       authenticate: (req) => (req.headers['x-test-auth'] === '1' ? new connection.Peer(ctx, { principal: { kind: 'owner' } }) : undefined),
     })
   },

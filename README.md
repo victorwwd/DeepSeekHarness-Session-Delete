@@ -117,7 +117,7 @@ The trash icon at the right of the **Workspaces** header opens **Clean session g
 
 | | |
 |---|---|
-| DeepSeek Harness | desktop `0.2.0-rc.2` tested at launch; `0.2.2-rc.5` the author's daily driver; host contract smoke also covers `0.2.1`, `0.2.2` and `0.3.0-rc.1`; screenshots and UI verified on `0.4.0-alpha.1` |
+| DeepSeek Harness | **0.4 only**: `package.json` declares `engines.dsh: "^0.4.0-rc.1"`. Verified against the desktop `0.4.0-rc.1` install with the real-install contract and HTTP smokes; 0.2 / 0.3 are no longer supported |
 | Profile | **desktop: tested and supported.** Browser-form `dsh web`: expected to work, not separately tested across versions |
 | Node | ships with the DSH runtime; no separate install needed (real-install smoke uses Node ≥ 24 or the desktop runtime's Electron Node) |
 | Capability class | UI & experience |
@@ -141,7 +141,7 @@ The trash icon at the right of the **Workspaces** header opens **Clean session g
 
 ## Development
 
-The plugin is a single client bundle (`client.js`) and host module (`index.js`). `npm test` runs the declaration gate, host contract suites for `0.2.1`, `0.2.2` and `0.3.0-rc.1`, the client pure-function suite, and two opt-in real-install smokes (skipped when DSH is not locatable by plain Node).
+The plugin is a single client bundle (`client.js`) and host module (`index.js`). `npm test` runs the declaration gate, the 0.4 host contract suite, the SQLite segment-store suite, the client pure-function suite, and two opt-in real-install smokes (skipped when DSH is not locatable by plain Node; the real 0.4 run uses the desktop runtime's Electron Node).
 
 See [docs/TECHNICAL.md](docs/TECHNICAL.md) for the slot / protocol reference, the delete pipeline, capability probes and log details. Chinese: [docs/TECHNICAL.zh.md](docs/TECHNICAL.zh.md).
 

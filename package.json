@@ -4,6 +4,9 @@
   "description": "为 DeepSeek Harness 侧栏会话补上官方缺失的「删除会话」：连同子代理会话与旁支对话真删，清理提醒与自动续跑标记，运行中可确认后先停止再删；工作区分组标题栏另有「清理会话分组」入口，可展开分组勾选单个会话批量清理，也支持整组勾选、清空或移除分组。Adds the missing per-session Delete action (subagent subtrees and side conversations included), stop-and-delete, and a Clean session groups header entry with expandable groups, session-level multi-select, and batch cleanup to the DeepSeek Harness sidebar.",
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -25,8 +28,8 @@
     "session-management"
   ],
   "scripts": {
-    "test": "node tools/check-declaration.mjs && node tools/smoke-host.mjs && node tools/smoke-host.mjs 0.2.1 && node tools/smoke-host.mjs 0.3.0-rc.1 && node tools/smoke-segment-store.mjs && node tools/smoke-client.mjs && node tools/smoke-real-dsh.mjs && node tools/smoke-real-http.mjs",
-    "prepublishOnly": "node tools/check-declaration.mjs && node tools/smoke-host.mjs && node tools/smoke-host.mjs 0.2.1 && node tools/smoke-host.mjs 0.3.0-rc.1 && node tools/smoke-segment-store.mjs && node tools/smoke-client.mjs && node tools/smoke-real-dsh.mjs && node tools/smoke-real-http.mjs"
+    "test": "node tools/check-declaration.mjs && node tools/smoke-host.mjs && node tools/smoke-segment-store.mjs && node tools/smoke-client.mjs && node tools/smoke-real-dsh.mjs && node tools/smoke-real-http.mjs",
+    "prepublishOnly": "node tools/check-declaration.mjs && node tools/smoke-host.mjs && node tools/smoke-segment-store.mjs && node tools/smoke-client.mjs && node tools/smoke-real-dsh.mjs && node tools/smoke-real-http.mjs"
   },
   "files": [
     "index.js",
@@ -50,6 +53,7 @@
       "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-slots",
         "@deepseek-ai/dsh-client-locale"
       ]
     }
